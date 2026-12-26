@@ -53,3 +53,7 @@ That address has [all of FrUct1s' plugins](https://github.com/FrUct1s/Plugins), 
 ## License
 
 [MIT](LICENSE). Final Fantasy XIV is a trademark of Square Enix. This project is not affiliated with Square Enix.
+
+---
+
+Source on GitHub: [FrUct1s/BagCheckmarks](https://github.com/FrUct1s/BagCheckmarks) · All plugins: [FrUct1s/Plugins](https://github.com/FrUct1s/Plugins)
