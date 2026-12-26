@@ -10,9 +10,9 @@ A small [Dalamud](https://github.com/goatcorp/Dalamud) plugin for Final Fantasy 
 
 | | Golden | Green |
 |---|---|---|
-| **Inventory** | <img src="images/inventory-golden.png" width="300" alt="Inventory with golden check marks"> | <img src="images/inventory-green.png" width="300" alt="Inventory with green check marks"> |
-| **Shop** | <img src="images/shop-golden.png" width="300" alt="Shop with golden check marks on cards that are already owned"> | <img src="images/shop-green.png" width="300" alt="Shop with green check marks on cards that are already owned"> |
-| **Company chest** | | <img src="images/company-chest.png" width="300" alt="Free company chest with green check marks"> |
+| **Inventory** | <img src="images/inventory-golden.png" alt="Inventory with golden check marks"> | <img src="images/inventory-green.png" alt="Inventory with green check marks"> |
+| **Shop** | <img src="images/shop-golden.png" alt="Shop with golden check marks on cards that are already owned"> | <img src="images/shop-green.png" alt="Shop with green check marks on cards that are already owned"> |
+| **Company chest** | | <img src="images/company-chest.png" alt="Free company chest with green check marks"> |
 
 ## What gets marked
 
@@ -42,9 +42,17 @@ Type `/bagcheckmarks`, or press the gear in the plugin installer.
 1. In the game, type `/xlsettings` and open the **Experimental** tab.
 2. Under **Custom Plugin Repositories**, add this address, press **+** and save:
    ```
-   https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/repo.json
+   https://raw.githubusercontent.com/FrUct1s/DalamudPlugins/main/repo.json
    ```
 3. Type `/xlplugins`, search for **BagCheckmarks** and install it.
+
+That address has [all of FrUct1s' plugins](https://github.com/FrUct1s/DalamudPlugins), so you only need to add it once.
+
+**Used the old address** (`…/BagCheckmarks/main/repo.json`)? It still gets updates. To switch, delete the plugin in the installer, replace the old address with the new one and install the plugin again. Your settings stay.
+
+### Testing versions
+
+New versions come out as a testing version first. To get them, turn on **Get plugin testing builds** in `/xlsettings` under **Experimental**, then right-click BagCheckmarks in the plugin installer and choose **Receive plugin testing versions**.
 
 ## License
 

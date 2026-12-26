@@ -1,13 +1,18 @@
 # Written by Claude, Anthropic's AI model. See README.md.
 #
-# Raise <Version> in BagCheckmarks.csproj on the main branch and this builds the plugin,
-# publishes it as a release and updates repo.json, so everyone who added the repository
-# gets the update. If that version is already released, nothing happens.
+# Raise <Version> in BagCheckmarks.csproj and push:
+#
+# - to the testing branch: builds the plugin and publishes it as a pre-release. Only people
+#   who chose testing versions in the plugin installer get it.
+# - to the main branch: publishes it for everyone. If that version was a testing version
+#   before, exactly that tested build becomes the release. Nothing is built again.
+#
+# Then it updates repo.json on the main branch, which the plugin installer reads.
 name: Release
 
 on:
   push:
-    branches: [main]
+    branches: [main, testing]
     paths: ["BagCheckmarks/BagCheckmarks.csproj"]
   workflow_dispatch:
 
@@ -25,46 +30,70 @@ jobs:
       DALAMUD_HOME: ${{ github.workspace }}/dalamud/
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # with the tags, to compare with the testing version
 
-      - name: Check whether this version is new
-        id: version
+      - name: Decide what to do
+        id: plan
         run: |
-          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' BagCheckmarks/BagCheckmarks.csproj)
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          if gh release view "v$version" > /dev/null 2>&1; then
-            echo "v$version is already released."
+          tag="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' BagCheckmarks/BagCheckmarks.csproj)"
+          state=$(gh release view "$tag" --json isPrerelease --jq .isPrerelease 2> /dev/null || echo none)
+
+          if [ "$state" = none ]; then
+            action=build
+          elif [ "$state" = true ] && [ "$GITHUB_REF_NAME" = main ]; then
+            if ! git diff --quiet "$tag" HEAD -- 'BagCheckmarks/*.cs' 'BagCheckmarks/*.csproj'; then
+              echo "::error::The code changed since testing version $tag. Raise the version first."
+              exit 1
+            fi
+            action=promote
           else
-            echo "new=true" >> "$GITHUB_OUTPUT"
+            action=nothing
           fi
 
+          echo "$tag: $action"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+
+          # The changelog comes from BagCheckmarks.json.
+          jq -r .Changelog BagCheckmarks/BagCheckmarks.json > notes.md
+
       - uses: actions/setup-dotnet@v4
-        if: steps.version.outputs.new
+        if: steps.plan.outputs.action == 'build'
         with:
           dotnet-version: 10.0.x
 
-      - name: Build
-        if: steps.version.outputs.new
+      - name: Build and publish
+        if: steps.plan.outputs.action == 'build'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          KIND: ${{ github.ref_name == 'main' && '--latest' || '--prerelease' }}
         run: |
           curl -fsSL https://goatcorp.github.io/dalamud-distrib/latest.zip -o dalamud.zip
           unzip -q dalamud.zip -d dalamud
           dotnet build BagCheckmarks -c Release
-
-      - name: Publish the release
-        if: steps.version.outputs.new
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          # The changelog comes from BagCheckmarks.json.
-          jq -r .Changelog BagCheckmarks/BagCheckmarks.json > notes.md
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md \
+          gh release create "$TAG" "$KIND" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md \
             BagCheckmarks/bin/Release/BagCheckmarks/latest.zip
 
+      - name: Turn the testing version into the release
+        if: steps.plan.outputs.action == 'promote'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: gh release edit "$TAG" --prerelease=false --latest --notes-file notes.md
+
+      - uses: actions/checkout@v4
+        if: steps.plan.outputs.action != 'nothing'
+        with:
+          ref: main
+          path: main
+
       - name: Update repo.json
-        if: steps.version.outputs.new
+        if: steps.plan.outputs.action != 'nothing'
+        working-directory: main
         run: |
           python3 scripts/make_repo_json.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add repo.json
-          git diff --cached --quiet || git commit -m "Update repo.json for ${{ steps.version.outputs.tag }}"
+          git diff --cached --quiet || git commit -m "Update repo.json for ${{ steps.plan.outputs.tag }}"
           git push
