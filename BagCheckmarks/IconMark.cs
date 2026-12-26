@@ -38,8 +38,11 @@ internal sealed unsafe class IconMark
 
     private readonly AtkImageNode* node;
 
-    /// <summary>Adds a hidden mark to a window, right on top of an existing part of it.</summary>
-    public IconMark(AtkResNode* below, MarkImages images, uint number)
+    /// <summary>
+    /// Adds a hidden mark to a window: right on top of an existing part of it,
+    /// or right behind that part.
+    /// </summary>
+    public IconMark(AtkResNode* neighbor, MarkImages images, uint number, bool behind = false)
     {
         node = IMemorySpace.GetUISpace()->Create<AtkImageNode>();
         node->Type = NodeType.Image;
@@ -50,7 +53,14 @@ internal sealed unsafe class IconMark
         node->MultiplyRed = node->MultiplyGreen = node->MultiplyBlue = 100; // normal colors
         Hide();
 
-        LinkAbove(below);
+        if (behind)
+            LinkBehind(neighbor);
+        else
+            LinkAbove(neighbor);
+
+        // Components, such as the rows of a list, don't count their children.
+        if ((ushort)Node->ParentNode->Type < 1000)
+            Node->ParentNode->ChildCount++;
     }
 
     public AtkResNode* Node => (AtkResNode*)node;
@@ -126,10 +136,17 @@ internal sealed unsafe class IconMark
             below->PrevSiblingNode->NextSiblingNode = Node;
 
         below->PrevSiblingNode = Node;
+    }
 
-        // Components, such as the rows of a list, don't count their children.
-        if ((ushort)Node->ParentNode->Type < 1000)
-            Node->ParentNode->ChildCount++;
+    // Only for a part that has something behind it already. See BagWindow.FindCount.
+    private void LinkBehind(AtkResNode* above)
+    {
+        Node->ParentNode = above->ParentNode;
+        Node->PrevSiblingNode = above;
+        Node->NextSiblingNode = above->NextSiblingNode;
+
+        above->NextSiblingNode->PrevSiblingNode = Node;
+        above->NextSiblingNode = Node;
     }
 
     /// <summary>Takes the mark out of the window again.</summary>

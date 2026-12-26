@@ -5,10 +5,13 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 
 namespace BagCheckmarks;
 
-/// <summary>A bag window: one mark for each slot.</summary>
+/// <summary>A bag window: a check mark and a border for each slot.</summary>
 internal sealed unsafe class BagWindow : MarkedWindow
 {
-    private readonly record struct Slot(int Number, nint Node, nint Component, IconMark Mark);
+    private readonly record struct Slot(int Number, nint Node, nint Component, IconMark CheckMark, IconMark Glow);
+
+    // The borders are numbered from here on, the check marks from 0.
+    private const uint GlowNumber = 1000;
 
     private readonly string name;
     private readonly Unlocks unlocks;
@@ -30,8 +33,18 @@ internal sealed unsafe class BagWindow : MarkedWindow
             if (component == null || component->AtkComponentIcon == null)
                 continue;
 
-            var mark = new IconMark(node, images, (uint)number);
-            slots.Add(new Slot(number, (nint)node, (nint)component, mark));
+            // The border goes behind the item count, so the number stays readable. If this icon
+            // is built differently than expected, the border goes on top of it instead.
+            var count = FindCount(component->AtkComponentIcon);
+            var glow = count != null
+                ? new IconMark(count, images, GlowNumber, behind: true)
+                : new IconMark(node, images, GlowNumber + (uint)number);
+            var checkMark = new IconMark(node, images, (uint)number);
+
+            // Tell the icon that it has a new part to draw.
+            component->AtkComponentIcon->UldManager.UpdateDrawNodeList();
+
+            slots.Add(new Slot(number, (nint)node, (nint)component, checkMark, glow));
         }
 
         // Tell the window that it has new parts to draw.
@@ -55,27 +68,68 @@ internal sealed unsafe class BagWindow : MarkedWindow
             var state = page is { } p ? unlocks.GetState(p.GetItemId(slot.Number), iconId) : ItemState.Other;
 
             if (state == ItemState.Unlocked)
-                slot.Mark.ShowCheckMarkTopRight(
+                slot.CheckMark.ShowCheckMarkTopRight(
                     new IconArea(node->X + iconNode->X, node->Y + iconNode->Y, iconNode->Width, iconNode->Height),
                     settings.Color);
-            else if (state == ItemState.NotUnlocked && settings.ShowGlow && GetImageArea(node) is { } imageArea)
-                slot.Mark.ShowGlow(imageArea, settings.GlowColor);
             else
-                slot.Mark.Hide();
+                slot.CheckMark.Hide();
+
+            if (state == ItemState.NotUnlocked && settings.ShowGlow && icon->IconImage != null
+                && GetArea((AtkResNode*)icon->IconImage, slot.Glow.Node->ParentNode) is { } imageArea)
+                slot.Glow.ShowGlow(imageArea, settings.GlowColor);
+            else
+                slot.Glow.Hide();
         }
     }
 
     public override void Remove()
     {
-        // Free the check marks only once the window no longer lists them.
+        // Free our marks only once the window and its icons no longer list them.
         foreach (var slot in slots)
-            slot.Mark.Unlink();
+        {
+            slot.CheckMark.Unlink();
+            slot.Glow.Unlink();
+            ((AtkComponentDragDrop*)slot.Component)->AtkComponentIcon->UldManager.UpdateDrawNodeList();
+        }
 
         window->UldManager.UpdateDrawNodeList();
 
         foreach (var slot in slots)
-            slot.Mark.Free();
+        {
+            slot.CheckMark.Free();
+            slot.Glow.Free();
+        }
 
         slots.Clear();
+    }
+
+    /// <summary>
+    /// The part of an icon that holds the item count and is drawn after the picture, so that
+    /// something put right behind it is on top of the picture. Null if there is no such part.
+    /// </summary>
+    private static AtkResNode* FindCount(AtkComponentIcon* icon)
+    {
+        var owner = (AtkResNode*)icon->OwnerNode;
+
+        // Go up from the count until there is a neighbor, drawn earlier, that has the picture.
+        for (var part = (AtkResNode*)icon->QuantityText; part != null && part != owner; part = part->ParentNode)
+        {
+            // "Next" means drawn earlier.
+            for (var earlier = part->NextSiblingNode; earlier != null; earlier = earlier->NextSiblingNode)
+            {
+                if (Contains(earlier, (AtkResNode*)icon->IconImage))
+                    return part;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool Contains(AtkResNode* part, AtkResNode* node)
+    {
+        while (node != null && node != part)
+            node = node->ParentNode;
+
+        return node != null;
     }
 }

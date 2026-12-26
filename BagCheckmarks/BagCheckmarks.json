@@ -17,5 +17,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": false,
-  "Changelog": "New: a softly glowing border around items you don't have yet, in bags, shops and on the market board (on by default). New color for check marks: rainbow. Settings: /bagcheckmarks"
+  "Changelog": "In bags, the glowing border is now behind the item count, so the number is easy to read."
 }
