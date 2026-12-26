@@ -27,14 +27,14 @@
       "ui"
     ],
     "AcceptsFeedback": false,
-    "Changelog": "Shops: the check mark is now at the bottom right of the icon, as on the market board, and also shows on rows that are only partly visible.\n",
-    "AssemblyVersion": "1.1.1.0",
+    "Changelog": "Shops: the check marks now scroll smoothly together with the list.\n",
+    "AssemblyVersion": "1.1.2.0",
     "DalamudApiLevel": 15,
-    "DownloadCount": 2,
-    "LastUpdate": 1798276317,
-    "DownloadLinkInstall": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.1.1.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.1.1.0/latest.zip",
-    "DownloadLinkTesting": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.1.1.0/latest.zip",
+    "DownloadCount": 3,
+    "LastUpdate": 1798276727,
+    "DownloadLinkInstall": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.1.2.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.1.2.0/latest.zip",
+    "DownloadLinkTesting": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.1.2.0/latest.zip",
     "IsHide": false,
     "IsTestingExclusive": false
   }
