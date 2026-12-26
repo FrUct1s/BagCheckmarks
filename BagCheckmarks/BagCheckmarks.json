@@ -7,11 +7,9 @@
   "RepoUrl": "https://github.com/FrUct1s/BagCheckmarks",
   "IconUrl": "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/icon.png",
   "ImageUrls": [
-    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/inventory-golden.png",
+    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/overview.png",
     "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/shop-golden.png",
-    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/inventory-green.png",
-    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/shop-green.png",
-    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/market-board.png"
+    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/shop-green.png"
   ],
   "ApplicableVersion": "any",
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
