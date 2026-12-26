@@ -1,0 +1,16 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <!-- The Dalamud SDK sets the target framework, the game/Dalamud references and builds latest.zip in Release. -->
+  <PropertyGroup>
+    <!-- Releases take the version from the git tag instead (see .github/workflows/release.yml). -->
+    <Version>1.0.0.0</Version>
+    <PackageProjectUrl>https://github.com/FrUct1s/BagCheckmarks</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- Needed to read and add to the game's own windows. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- The icon a dev plugin shows; repository installs use IconUrl from the manifest. -->
+  <ItemGroup>
+    <Content Include="..\images\icon.png" Link="images\icon.png" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>

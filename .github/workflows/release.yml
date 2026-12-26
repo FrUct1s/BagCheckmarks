@@ -1,0 +1,58 @@
+# Written by Claude, Anthropic's AI model. See README.md.
+#
+# Push a tag such as v1.0.1.0 and this builds the plugin, publishes it as a release
+# and updates repo.json, so everyone who added the repository gets the update.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # create the release and commit repo.json
+
+# Shared with downloads.yml, so the two never write repo.json at the same time.
+concurrency: repo-json
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DALAMUD_HOME: ${{ github.workspace }}/dalamud/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download Dalamud
+        run: |
+          curl -fsSL https://goatcorp.github.io/dalamud-distrib/latest.zip -o dalamud.zip
+          unzip -q dalamud.zip -d dalamud
+
+      - name: Build
+        run: |
+          git checkout --quiet "$GITHUB_REF_NAME"
+          dotnet build BagCheckmarks -c Release -p:Version="${GITHUB_REF_NAME#v}"
+
+      - name: Publish the release
+        run: |
+          # The message of an annotated tag becomes the changelog.
+          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md \
+            BagCheckmarks/bin/Release/BagCheckmarks/latest.zip
+
+      - name: Update repo.json
+        run: |
+          git checkout --quiet main
+          python3 scripts/make_repo_json.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add repo.json
+          git diff --cached --quiet || git commit -m "Update repo.json for $GITHUB_REF_NAME"
+          git push origin main

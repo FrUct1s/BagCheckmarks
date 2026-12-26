@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5570"/><stop offset="1" stop-color="#1c2131"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc9a"/><stop offset="1" stop-color="#8d6a2c"/></linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9783f"/><stop offset="1" stop-color="#6e3f1d"/></linearGradient>
+    <linearGradient id="flap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d79655"/><stop offset="1" stop-color="#9a5e2c"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdf6b"/><stop offset="1" stop-color="#f09a1a"/></linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <rect x="14" y="14" width="484" height="484" rx="84" fill="url(#tile)" stroke="url(#rim)" stroke-width="14"/>
+  <ellipse cx="238" cy="440" rx="165" ry="20" fill="#000" opacity=".45" filter="url(#soft)"/>
+  <!-- strap, bag, flap, buckle -->
+  <path d="M158 212 C158 108 318 108 318 212" fill="none" stroke="#5a3216" stroke-width="30" stroke-linecap="round"/>
+  <path d="M158 212 C158 108 318 108 318 212" fill="none" stroke="#a96a35" stroke-width="16" stroke-linecap="round"/>
+  <path d="M92 214 H384 Q400 214 402 232 L416 392 Q418 436 374 436 H102 Q58 436 60 392 L74 232 Q76 214 92 214Z" fill="url(#bag)" stroke="#432410" stroke-width="10"/>
+  <path d="M84 206 H392 Q410 206 408 226 Q400 336 238 340 Q76 336 68 226 Q66 206 84 206Z" fill="url(#flap)" stroke="#432410" stroke-width="10"/>
+  <path d="M92 236 Q108 312 238 316 Q368 312 384 236" fill="none" stroke="#f0c48c" stroke-width="5" stroke-dasharray="14 11" opacity=".75"/>
+  <rect x="208" y="306" width="60" height="70" rx="12" fill="url(#gold)" stroke="#5e3a0c" stroke-width="8"/>
+  <rect x="230" y="326" width="16" height="30" rx="6" fill="#5e3a0c"/>
+  <!-- check mark, top right like in the plugin -->
+  <path d="M276 150 L338 212 L446 86" fill="none" stroke="#ffc23a" stroke-width="66" stroke-linejoin="miter" opacity=".75" filter="url(#glow)"/>
+  <path d="M276 150 L338 212 L446 86" fill="none" stroke="#4a2c06" stroke-width="66"/>
+  <path d="M281 155 L338 212 L441 92" fill="none" stroke="url(#gold)" stroke-width="46"/>
+</svg>
