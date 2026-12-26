@@ -6,6 +6,12 @@
   "Description": "Shows the game's own golden check mark on every item your character has already obtained or registered: minions, mounts, emotes, orchestrion rolls, Triple Triad cards, hairstyles, fashion accessories, facewear, framer's kits, folklore books and similar.\n\nWorks in your inventory (all three layouts), chocobo saddlebags, retainer inventories and the free company chest. Shops get check marks too.\n\nType /bagcheckmarks for the settings: a golden or green check mark, and shops on or off.\n\nThe plugin only reads and draws. It never uses, buys, moves, sells or discards an item.\n\nThis plugin was written by Claude, Anthropic's AI model, at the request of FrUct1s.",
   "RepoUrl": "https://github.com/FrUct1s/BagCheckmarks",
   "IconUrl": "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/icon.png",
+  "ImageUrls": [
+    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/inventory-golden.png",
+    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/shop-golden.png",
+    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/inventory-green.png",
+    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/shop-green.png"
+  ],
   "ApplicableVersion": "any",
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],

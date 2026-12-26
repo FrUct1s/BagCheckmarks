@@ -8,6 +8,11 @@ A small [Dalamud](https://github.com/goatcorp/Dalamud) plugin for Final Fantasy 
 
 > **Written by AI:** this plugin, including its code, icon and documentation, was written by Claude, Anthropic's AI model, at the request of [FrUct1s](https://github.com/FrUct1s).
 
+| | Golden | Green |
+|---|---|---|
+| **Inventory** | <img src="images/inventory-golden.png" width="300" alt="Inventory with golden check marks"> | <img src="images/inventory-green.png" width="300" alt="Inventory with green check marks"> |
+| **Shop** | <img src="images/shop-golden.png" width="300" alt="Shop with golden check marks on cards that are already owned"> | <img src="images/shop-green.png" width="300" alt="Shop with green check marks on cards that are already owned"> |
+
 ## What gets a check mark
 
 Items that unlock something once, if this character already has it: minions, mounts, emotes, orchestrion rolls, Triple Triad cards, hairstyles, fashion accessories, facewear, framer's kits, chocobo barding, master recipe and folklore books, and similar. Tradable or not makes no difference.

@@ -7,6 +7,12 @@
     "Description": "Shows the game's own golden check mark on every item your character has already obtained or registered: minions, mounts, emotes, orchestrion rolls, Triple Triad cards, hairstyles, fashion accessories, facewear, framer's kits, folklore books and similar.\n\nWorks in your inventory (all three layouts), chocobo saddlebags, retainer inventories and the free company chest. Shops get check marks too.\n\nType /bagcheckmarks for the settings: a golden or green check mark, and shops on or off.\n\nThe plugin only reads and draws. It never uses, buys, moves, sells or discards an item.\n\nThis plugin was written by Claude, Anthropic's AI model, at the request of FrUct1s.",
     "RepoUrl": "https://github.com/FrUct1s/BagCheckmarks",
     "IconUrl": "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/icon.png",
+    "ImageUrls": [
+      "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/inventory-golden.png",
+      "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/shop-golden.png",
+      "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/inventory-green.png",
+      "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/shop-green.png"
+    ],
     "ApplicableVersion": "any",
     "Tags": [
       "inventory",
@@ -30,7 +36,7 @@
     "Changelog": "Shops: the check marks now scroll smoothly together with the list.\n",
     "AssemblyVersion": "1.1.2.0",
     "DalamudApiLevel": 15,
-    "DownloadCount": 3,
+    "DownloadCount": 5,
     "LastUpdate": 1798276727,
     "DownloadLinkInstall": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.1.2.0/latest.zip",
     "DownloadLinkUpdate": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.1.2.0/latest.zip",
