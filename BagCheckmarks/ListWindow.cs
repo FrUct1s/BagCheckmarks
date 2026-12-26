@@ -9,15 +9,15 @@ using Lumina.Text.ReadOnly;
 namespace BagCheckmarks;
 
 /// <summary>
-/// A shop window: one check mark inside each row of the list. The game moves it along with the
+/// A shop or the market board: one mark inside each row of the list. The game moves it along with the
 /// row and cuts it off at the edge of the list, just like the icon.
-/// A shop has only as many rows as fit on screen and fills them with other items while you
-/// scroll. Each kind of shop stores its items differently, so this reads the name in the row.
+/// A list has only as many rows as fit on screen and fills them with other items while you
+/// scroll. Each kind of window stores its items differently, so this reads the name in the row.
 /// </summary>
-internal sealed unsafe class ShopWindow : MarkedWindow
+internal sealed unsafe class ListWindow : MarkedWindow
 {
     /// <summary>The game's internal names of the shop windows.</summary>
-    public static readonly string[] Names =
+    public static readonly string[] ShopNames =
     [
         "Shop",                  // merchants that take gil
         "ShopExchangeItem",      // items for other items
@@ -27,28 +27,34 @@ internal sealed unsafe class ShopWindow : MarkedWindow
         "FreeCompanyCreditShop", // items for company credits
     ];
 
-    private sealed class Row(nint icon, CheckMark mark)
+    /// <summary>The market board. Only the search results; the offers for an item have no names.</summary>
+    public const string MarketBoardName = "ItemSearch";
+
+    private sealed class Row(nint icon, IconMark mark)
     {
         public readonly nint Icon = icon;
-        public readonly CheckMark Mark = mark;
+        public readonly IconMark Mark = mark;
 
         // The items that fit the texts in the row, remembered until the texts change.
         public int TextHash;
         public List<Item>? Items;
     }
 
-    private readonly CheckMarkImages images;
+    private readonly MarkImages images;
     private readonly Unlocks unlocks;
     private readonly Settings settings;
+    private readonly bool isMarketBoard;
 
     // The rows that have a check mark. The key is the row's address in memory.
     private readonly Dictionary<nint, Row> rows = [];
 
-    public ShopWindow(AtkUnitBase* window, CheckMarkImages images, Unlocks unlocks, Settings settings) : base(window)
+    public ListWindow(AtkUnitBase* window, string name, MarkImages images, Unlocks unlocks, Settings settings)
+        : base(window)
     {
         this.images = images;
         this.unlocks = unlocks;
         this.settings = settings;
+        isMarketBoard = name == MarketBoardName;
     }
 
     public override void Update()
@@ -64,12 +70,20 @@ internal sealed unsafe class ShopWindow : MarkedWindow
                 continue;
 
             var icon = (AtkResNode*)row.Icon;
-            if (settings.ShowInShops && icon->IsVisible() && IsUnlocked(component, row))
-                row.Mark.ShowBottomRight(icon->X + icon->Width, icon->Y + icon->Height, settings.Color);
+            var state = IsWanted ? GetState(component, row) : ItemState.Other;
+
+            // The market board already has the game's own check marks.
+            if (state == ItemState.Unlocked && !isMarketBoard && GetArea(icon, icon->ParentNode) is { } area)
+                row.Mark.ShowCheckMarkBottomRight(area, settings.Color);
+            else if (state == ItemState.NotUnlocked && settings.ShowGlow && GetImageArea(icon) is { } imageArea)
+                row.Mark.ShowGlow(imageArea, settings.GlowColor);
             else
                 row.Mark.Hide();
         }
     }
+
+    /// <summary>Whether the settings say that this window gets marks.</summary>
+    private bool IsWanted => isMarketBoard ? settings.ShowOnMarketBoard && settings.ShowGlow : settings.ShowInShops;
 
     public override void Remove()
     {
@@ -132,11 +146,11 @@ internal sealed unsafe class ShopWindow : MarkedWindow
 
     private Row? AddMark(AtkComponentBase* component)
     {
-        var icon = settings.ShowInShops ? FindIcon(component) : null;
+        var icon = IsWanted ? FindIcon(component) : null;
         if (icon == null)
             return null;
 
-        var row = new Row((nint)icon, new CheckMark(icon, images, 0));
+        var row = new Row((nint)icon, new IconMark(icon, images, 0));
         rows[(nint)component] = row;
 
         // Tell the row that it has a new part to draw.
@@ -144,7 +158,7 @@ internal sealed unsafe class ShopWindow : MarkedWindow
         return row;
     }
 
-    private bool IsUnlocked(AtkComponentBase* component, Row row)
+    private ItemState GetState(AtkComponentBase* component, Row row)
     {
         // Looking up names is the slow part, so only do it when the row shows something else.
         var hash = new HashCode();
@@ -162,7 +176,7 @@ internal sealed unsafe class ShopWindow : MarkedWindow
         }
 
         // Always ask again whether they are unlocked, so that it's right after using an item.
-        return unlocks.AreUnlocked(row.Items);
+        return unlocks.GetState(row.Items);
     }
 
     /// <summary>Reads the texts of a row until one is the name of an item that unlocks something.</summary>
@@ -198,49 +212,18 @@ internal sealed unsafe class ShopWindow : MarkedWindow
             if (node == null)
                 continue;
 
-            // Depending on the shop, the icon is a component of its own or a plain square image.
+            // Depending on the window, the icon is a component of its own or a plain square image.
             var isIcon = GetComponent(node, ComponentType.Icon, ComponentType.DragDrop) != null;
             var isSquareImage = node->Type == NodeType.Image
                 && node->Width is >= 20 and <= 64 && Math.Abs(node->Width - node->Height) <= 6;
 
-            if ((isIcon || isSquareImage) && GetPosition(node, (AtkResNode*)row->OwnerNode) is { } position && position.X < bestX)
+            if ((isIcon || isSquareImage) && GetArea(node, (AtkResNode*)row->OwnerNode) is { } area && area.X < bestX)
             {
                 best = node;
-                bestX = position.X;
+                bestX = area.X;
             }
         }
 
         return best;
-    }
-
-    /// <summary>The component of a node if it has one of the given types, otherwise null.</summary>
-    private static AtkComponentBase* GetComponent(AtkResNode* node, params ReadOnlySpan<ComponentType> types)
-    {
-        // Types from 1000 on are components: lists, rows, buttons and so on.
-        if (node == null || (ushort)node->Type < 1000)
-            return null;
-
-        var component = ((AtkComponentNode*)node)->Component;
-        return component != null && types.Contains(component->GetComponentType()) ? component : null;
-    }
-
-    /// <summary>The position of a node inside another one, or null if it isn't inside or is hidden.</summary>
-    private static (float X, float Y)? GetPosition(AtkResNode* node, AtkResNode* inside)
-    {
-        var (x, y) = (0f, 0f);
-
-        for (; node != null; node = node->ParentNode)
-        {
-            if (node == inside)
-                return (x, y);
-
-            if (!node->IsVisible())
-                return null;
-
-            x += node->X;
-            y += node->Y;
-        }
-
-        return null;
     }
 }

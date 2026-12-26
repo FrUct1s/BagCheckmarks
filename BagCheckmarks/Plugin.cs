@@ -15,8 +15,8 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace BagCheckmarks;
 
 /// <summary>
-/// Entry point. Whenever the game is about to draw a bag or shop window, this updates
-/// the check marks in it. While no such window is open, nothing here runs.
+/// Entry point. Whenever the game is about to draw a bag, a shop or the market board, this updates
+/// the check marks and borders in it. While no such window is open, nothing here runs.
 /// </summary>
 public sealed unsafe class Plugin : IDalamudPlugin
 {
@@ -27,17 +27,19 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly ICommandManager commands;
     private readonly IFramework framework;
     private readonly IPluginLog log;
+    private readonly IDataManager dataManager;
+    private readonly ITextureProvider textures;
 
     private readonly Settings settings;
     private readonly Unlocks unlocks;
     private readonly WindowSystem windowSystem = new("BagCheckmarks");
     private readonly SettingsWindow settingsWindow;
 
-    // The game windows that have our check marks. The key is the window's address in memory.
+    // The game windows that have our marks. The key is the window's address in memory.
     private readonly Dictionary<nint, MarkedWindow> windows = [];
 
-    // The check mark images, shared by all windows. Loaded when the first window is drawn.
-    private CheckMarkImages? images;
+    // The images, shared by all windows. Loaded when the first window is drawn.
+    private MarkImages? images;
 
     // Dalamud passes these services in.
     public Plugin(
@@ -47,6 +49,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         IDataManager dataManager,
         IFramework framework,
         IPluginLog log,
+        ITextureProvider textures,
         IUnlockState unlockState)
     {
         this.pluginInterface = pluginInterface;
@@ -54,6 +57,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
         this.commands = commands;
         this.framework = framework;
         this.log = log;
+        this.dataManager = dataManager;
+        this.textures = textures;
 
         settings = pluginInterface.GetPluginConfig() as Settings ?? new Settings();
         unlocks = new Unlocks(dataManager, unlockState);
@@ -67,13 +72,15 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         addonLifecycle.RegisterListener(AddonEvent.PreDraw, BagLayouts.Names, OnDrawBag);
         addonLifecycle.RegisterListener(AddonEvent.PreFinalize, BagLayouts.Names, OnClose);
-        addonLifecycle.RegisterListener(AddonEvent.PreDraw, ShopWindow.Names, OnDrawShop);
-        addonLifecycle.RegisterListener(AddonEvent.PreFinalize, ShopWindow.Names, OnClose);
+        addonLifecycle.RegisterListener(AddonEvent.PreDraw, ListWindow.ShopNames, OnDrawList);
+        addonLifecycle.RegisterListener(AddonEvent.PreFinalize, ListWindow.ShopNames, OnClose);
+        addonLifecycle.RegisterListener(AddonEvent.PreDraw, ListWindow.MarketBoardName, OnDrawList);
+        addonLifecycle.RegisterListener(AddonEvent.PreFinalize, ListWindow.MarketBoardName, OnClose);
     }
 
     public void Dispose()
     {
-        addonLifecycle.UnregisterListener(OnDrawBag, OnDrawShop, OnClose);
+        addonLifecycle.UnregisterListener(OnDrawBag, OnDrawList, OnClose);
         commands.RemoveHandler(Command);
         pluginInterface.UiBuilder.Draw -= windowSystem.Draw;
         pluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
@@ -88,26 +95,22 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private void OnDrawBag(AddonEvent type, AddonArgs args)
         => Update(args, OnDrawBag, window => new BagWindow((AtkUnitBase*)window, args.AddonName, images!, unlocks, settings));
 
-    private void OnDrawShop(AddonEvent type, AddonArgs args)
-    {
-        // Don't touch shops at all while they are turned off, unless there are check marks to hide.
-        if (settings.ShowInShops || windows.ContainsKey(args.Addon.Address))
-            Update(args, OnDrawShop, window => new ShopWindow((AtkUnitBase*)window, images!, unlocks, settings));
-    }
+    private void OnDrawList(AddonEvent type, AddonArgs args)
+        => Update(args, OnDrawList, window => new ListWindow((AtkUnitBase*)window, args.AddonName, images!, unlocks, settings));
 
-    /// <summary>Runs just before the game destroys a window. Our check marks have to be gone by then.</summary>
+    /// <summary>Runs just before the game destroys a window. Our marks have to be gone by then.</summary>
     private void OnClose(AddonEvent type, AddonArgs args)
     {
         if (windows.Remove(args.Addon.Address, out var window))
             window.Remove();
     }
 
-    /// <summary>Updates the check marks in a window, and adds them first if the window is new.</summary>
+    /// <summary>Updates the marks in a window, and adds them first if the window is new.</summary>
     private void Update(AddonArgs args, IAddonLifecycle.AddonEventDelegate listener, Func<nint, MarkedWindow> addMarks)
     {
         try
         {
-            images ??= new CheckMarkImages();
+            images ??= new MarkImages(dataManager, textures);
 
             if (!windows.TryGetValue(args.Addon.Address, out var window))
             {
@@ -120,8 +123,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
         catch (Exception ex)
         {
             // Most likely a game patch changed something. Stop instead of failing on every frame.
-            // Bags and shops are separate, so the other one keeps working.
-            log.Error(ex, "Could not update {Window}. These check marks stop until the plugin is reloaded.", args.AddonName);
+            // Bags and lists are separate, so the other one keeps working.
+            log.Error(ex, "Could not update {Window}. The marks there stop until the plugin is reloaded.", args.AddonName);
             addonLifecycle.UnregisterListener(listener);
         }
     }

@@ -5,17 +5,17 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 
 namespace BagCheckmarks;
 
-/// <summary>A bag window: one check mark for each slot.</summary>
+/// <summary>A bag window: one mark for each slot.</summary>
 internal sealed unsafe class BagWindow : MarkedWindow
 {
-    private readonly record struct Slot(int Number, nint Node, nint Component, CheckMark Mark);
+    private readonly record struct Slot(int Number, nint Node, nint Component, IconMark Mark);
 
     private readonly string name;
     private readonly Unlocks unlocks;
     private readonly Settings settings;
     private readonly List<Slot> slots = [];
 
-    public BagWindow(AtkUnitBase* window, string name, CheckMarkImages images, Unlocks unlocks, Settings settings)
+    public BagWindow(AtkUnitBase* window, string name, MarkImages images, Unlocks unlocks, Settings settings)
         : base(window)
     {
         this.name = name;
@@ -30,7 +30,7 @@ internal sealed unsafe class BagWindow : MarkedWindow
             if (component == null || component->AtkComponentIcon == null)
                 continue;
 
-            var mark = new CheckMark(node, images, (uint)number);
+            var mark = new IconMark(node, images, (uint)number);
             slots.Add(new Slot(number, (nint)node, (nint)component, mark));
         }
 
@@ -52,8 +52,14 @@ internal sealed unsafe class BagWindow : MarkedWindow
             // The icon is hidden if the slot is empty or its item is being dragged.
             var iconId = iconNode->IsVisible() ? icon->IconId : 0;
 
-            if (page is { } p && unlocks.IsUnlocked(p.GetItemId(slot.Number), iconId))
-                slot.Mark.ShowTopRight(node->X + iconNode->X + iconNode->Width, node->Y + iconNode->Y, settings.Color);
+            var state = page is { } p ? unlocks.GetState(p.GetItemId(slot.Number), iconId) : ItemState.Other;
+
+            if (state == ItemState.Unlocked)
+                slot.Mark.ShowCheckMarkTopRight(
+                    new IconArea(node->X + iconNode->X, node->Y + iconNode->Y, iconNode->Width, iconNode->Height),
+                    settings.Color);
+            else if (state == ItemState.NotUnlocked && settings.ShowGlow && GetImageArea(node) is { } imageArea)
+                slot.Mark.ShowGlow(imageArea, settings.GlowColor);
             else
                 slot.Mark.Hide();
         }
