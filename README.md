@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="images/icon.png" width="128" alt="A leather bag and a company chest with a golden check mark">
+  <img src="images/icon.png" width="128" alt="A leather bag and a company chest with a rainbow check mark">
 </p>
 
 <h1 align="center">BagCheckmarks</h1>
