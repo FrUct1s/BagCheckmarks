@@ -42,11 +42,11 @@ Type `/bagcheckmarks`, or press the gear in the plugin installer.
 1. In the game, type `/xlsettings` and open the **Experimental** tab.
 2. Under **Custom Plugin Repositories**, add this address, press **+** and save:
    ```
-   https://fruct1s.github.io/repo.json
+   https://fruct1s.github.io/Plugins/repo.json
    ```
 3. Type `/xlplugins`, search for **BagCheckmarks** and install it.
 
-That address has [all of FrUct1s' plugins](https://fruct1s.github.io), so you only need to add it once.
+That address has [all of FrUct1s' plugins](https://github.com/FrUct1s/Plugins), so you only need to add it once.
 
 **Used the old address** (`…/BagCheckmarks/main/repo.json`)? It still gets updates. To switch, delete the plugin in the installer, replace the old address with the new one and install the plugin again. Your settings stay.
 
