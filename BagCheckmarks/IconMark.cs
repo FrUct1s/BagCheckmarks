@@ -79,14 +79,19 @@ internal sealed unsafe class IconMark
         Show(MarkImages.CheckMark(color), x, y, width, height);
     }
 
-    /// <summary>Shows a glowing border around an icon.</summary>
-    public void ShowGlow(IconArea icon, MarkColor color)
+    /// <summary>Shows a glowing border around an icon in a list.</summary>
+    public void ShowGlow(IconArea icon, MarkColor color) => ShowGlow(icon, MarkImages.Glow(color));
+
+    /// <summary>Shows a glowing border around an icon in a bag, with a faint line at the item count.</summary>
+    public void ShowBagGlow(IconArea icon, MarkColor color) => ShowGlow(icon, MarkImages.BagGlow(color));
+
+    private void ShowGlow(IconArea icon, ushort image)
     {
         var marginX = icon.Width * MarkImages.GlowMargin;
         var marginY = icon.Height * MarkImages.GlowMargin;
 
         Show(
-            MarkImages.Glow(color),
+            image,
             icon.X - marginX,
             icon.Y - marginY,
             (ushort)MathF.Round(icon.Width + (2 * marginX)),

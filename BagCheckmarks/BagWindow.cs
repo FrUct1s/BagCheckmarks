@@ -76,7 +76,7 @@ internal sealed unsafe class BagWindow : MarkedWindow
 
             if (state == ItemState.NotUnlocked && settings.ShowGlow && icon->IconImage != null
                 && GetArea((AtkResNode*)icon->IconImage, slot.Glow.Node->ParentNode) is { } imageArea)
-                slot.Glow.ShowGlow(imageArea, settings.GlowColor);
+                slot.Glow.ShowBagGlow(imageArea, settings.GlowColor);
             else
                 slot.Glow.Hide();
         }
