@@ -89,14 +89,12 @@ internal sealed unsafe class ShopWindow : MarkedWindow
             if (icon == null || GetPosition(icon, listNode) is not { } iconPosition)
                 continue;
 
-            // Rows at the edge of the list can be cut off. Only draw what fits.
-            if (iconPosition.Y < 0 || iconPosition.Y + CheckMark.MarkBottom > listNode->Height)
-                continue;
-
-            marks[used++].Show(
+            marks[used++].ShowBottomRight(
                 listPosition.X + iconPosition.X + icon->Width,
-                listPosition.Y + iconPosition.Y,
-                settings.Color);
+                listPosition.Y + iconPosition.Y + icon->Height,
+                settings.Color,
+                listPosition.Y,
+                listPosition.Y + listNode->Height);
         }
     }
 

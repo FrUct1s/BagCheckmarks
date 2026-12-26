@@ -54,7 +54,7 @@ internal sealed unsafe class BagWindow : MarkedWindow
             var iconId = iconNode->IsVisible() ? icon->IconId : 0;
 
             if (page is { } p && unlocks.IsUnlocked(p.GetItemId(slot.Number), iconId))
-                slot.Mark.Show(node->X + iconNode->X + iconNode->Width, node->Y + iconNode->Y, settings.Color);
+                slot.Mark.ShowTopRight(node->X + iconNode->X + iconNode->Width, node->Y + iconNode->Y, settings.Color);
             else
                 slot.Mark.Hide();
         }

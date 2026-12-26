@@ -4,7 +4,7 @@
 
 <h1 align="center">BagCheckmarks</h1>
 
-A small [Dalamud](https://github.com/goatcorp/Dalamud) plugin for Final Fantasy XIV. It puts the game's own golden check mark in the top right corner of every item in your bags that your character has already obtained or registered, so you can see at a glance what you no longer need.
+A small [Dalamud](https://github.com/goatcorp/Dalamud) plugin for Final Fantasy XIV. It puts the game's own golden check mark on every item in your bags and in shops that your character has already obtained or registered, so you can see at a glance what you no longer need.
 
 > **Written by AI:** this plugin, including its code, icon and documentation, was written by Claude, Anthropic's AI model, at the request of [FrUct1s](https://github.com/FrUct1s).
 
