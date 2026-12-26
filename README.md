@@ -1,6 +1,8 @@
-<img src="images/icon.png" width="128" align="right" alt="A leather bag with a golden check mark">
+<p align="center">
+  <img src="images/icon.png" width="128" alt="A leather bag and a company chest with a golden check mark">
+</p>
 
-# BagCheckmarks
+<h1 align="center">BagCheckmarks</h1>
 
 A small [Dalamud](https://github.com/goatcorp/Dalamud) plugin for Final Fantasy XIV. It puts the game's own golden check mark in the top right corner of every item in your bags that your character has already obtained or registered, so you can see at a glance what you no longer need.
 
@@ -16,8 +18,18 @@ Items that unlock something once, if this character already has it: minions, mou
 - Chocobo saddlebag and premium saddlebag
 - Retainer inventory, in both layouts
 - Free company chest
+- Shops: gil, item exchange, tomestone and other currency, scrip, grand company and company credit shops
 
-There is nothing to set up. The plugin only reads and draws. It never uses, moves, sells or discards an item.
+The market board is left out, because the game shows its own check marks in the search results.
+
+The plugin only reads and draws. It never uses, buys, moves, sells or discards an item.
+
+## Settings
+
+Type `/bagcheckmarks`, or press the gear in the plugin installer.
+
+- **Check mark color:** golden, as in item tooltips (default), or green
+- **Shops:** on (default) or off
 
 ## Install
 
@@ -27,26 +39,6 @@ There is nothing to set up. The plugin only reads and draws. It never uses, move
    https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/repo.json
    ```
 3. Type `/xlplugins`, search for **BagCheckmarks** and install it.
-
-## Release an update
-
-1. In `BagCheckmarks/BagCheckmarks.csproj`, raise the number in `<Version>`.
-2. In `BagCheckmarks/BagCheckmarks.json`, write what changed under `Changelog`.
-3. Push both to `main`. You can also edit them directly on GitHub.
-
-GitHub then builds the plugin, publishes the release and updates `repo.json`, and everyone who added the repository gets the update.
-
-After a major game patch, Dalamud usually needs a new API version. Raise the number in the first line of `BagCheckmarks/BagCheckmarks.csproj` to match, then release.
-
-## How it works
-
-| File | What it does |
-|---|---|
-| `Plugin.cs` | Runs when a bag is drawn and decides which slots get a check mark |
-| `BagWindows.cs` | Knows the game's bag windows and which item is in which slot |
-| `CheckMark.cs` | Adds the check mark image to a slot |
-
-To build it yourself, install the .NET 10 SDK and run `dotnet build BagCheckmarks -c Release`.
 
 ## License
 

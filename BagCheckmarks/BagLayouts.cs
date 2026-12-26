@@ -13,7 +13,7 @@ namespace BagCheckmarks;
 /// and which item belongs to which slot.
 /// If a game patch breaks the plugin, the numbers in this file are the first thing to check.
 /// </summary>
-internal static unsafe class BagWindows
+internal static unsafe class BagLayouts
 {
     /// <summary>The game's internal names of all windows that show bag slots.</summary>
     public static readonly string[] Names =

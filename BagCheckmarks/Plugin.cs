@@ -1,151 +1,138 @@
 // BagCheckmarks
 // This plugin was written by Claude, Anthropic's AI model, at the request of FrUct1s.
-// It only reads game data and draws on top of item icons. It never uses, moves or changes an item.
+// It only reads game data and draws on top of item icons. It never uses, moves, buys or changes an item.
 
 using System;
 using System.Collections.Generic;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
-using Dalamud.IoC;
+using Dalamud.Game.Command;
+using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using Lumina.Excel.Sheets;
 
 namespace BagCheckmarks;
 
 /// <summary>
-/// Entry point. Whenever the game is about to draw a bag window, this shows or hides
-/// one check mark per slot. While no bag is open, nothing here runs.
+/// Entry point. Whenever the game is about to draw a bag or shop window, this updates
+/// the check marks in it. While no such window is open, nothing here runs.
 /// </summary>
 public sealed unsafe class Plugin : IDalamudPlugin
 {
-    // Dalamud fills these in before the constructor runs.
-    [PluginService] private static IAddonLifecycle AddonLifecycle { get; set; } = null!;
-    [PluginService] private static IDataManager DataManager { get; set; } = null!;
-    [PluginService] private static IFramework Framework { get; set; } = null!;
-    [PluginService] private static IPluginLog Log { get; set; } = null!;
-    [PluginService] private static IUnlockState UnlockState { get; set; } = null!;
+    private const string Command = "/bagcheckmarks";
 
-    // The check marks we added, per open window. The key is the window's address in memory.
-    private readonly Dictionary<nint, CheckMark?[]> windows = [];
+    private readonly IDalamudPluginInterface pluginInterface;
+    private readonly IAddonLifecycle addonLifecycle;
+    private readonly ICommandManager commands;
+    private readonly IFramework framework;
+    private readonly IPluginLog log;
 
-    // The check mark image, shared by all slots. Loaded when the first bag is drawn.
-    private CheckMarkImage? image;
+    private readonly Settings settings;
+    private readonly Unlocks unlocks;
+    private readonly WindowSystem windowSystem = new("BagCheckmarks");
+    private readonly SettingsWindow settingsWindow;
 
-    public Plugin()
+    // The game windows that have our check marks. The key is the window's address in memory.
+    private readonly Dictionary<nint, MarkedWindow> windows = [];
+
+    // The check mark images, shared by all windows. Loaded when the first window is drawn.
+    private CheckMarkImages? images;
+
+    // Dalamud passes these services in.
+    public Plugin(
+        IDalamudPluginInterface pluginInterface,
+        IAddonLifecycle addonLifecycle,
+        ICommandManager commands,
+        IDataManager dataManager,
+        IFramework framework,
+        IPluginLog log,
+        IUnlockState unlockState)
     {
-        AddonLifecycle.RegisterListener(AddonEvent.PreDraw, BagWindows.Names, OnDraw);
-        AddonLifecycle.RegisterListener(AddonEvent.PreFinalize, BagWindows.Names, OnClose);
+        this.pluginInterface = pluginInterface;
+        this.addonLifecycle = addonLifecycle;
+        this.commands = commands;
+        this.framework = framework;
+        this.log = log;
+
+        settings = pluginInterface.GetPluginConfig() as Settings ?? new Settings();
+        unlocks = new Unlocks(dataManager, unlockState);
+
+        settingsWindow = new SettingsWindow(settings, pluginInterface);
+        windowSystem.AddWindow(settingsWindow);
+        pluginInterface.UiBuilder.Draw += windowSystem.Draw;
+        pluginInterface.UiBuilder.OpenConfigUi += settingsWindow.Toggle;
+        pluginInterface.UiBuilder.OpenMainUi += settingsWindow.Toggle;
+        commands.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = "Open the BagCheckmarks settings." });
+
+        addonLifecycle.RegisterListener(AddonEvent.PreDraw, BagLayouts.Names, OnDrawBag);
+        addonLifecycle.RegisterListener(AddonEvent.PreFinalize, BagLayouts.Names, OnClose);
+        addonLifecycle.RegisterListener(AddonEvent.PreDraw, ShopWindow.Names, OnDrawShop);
+        addonLifecycle.RegisterListener(AddonEvent.PreFinalize, ShopWindow.Names, OnClose);
     }
 
     public void Dispose()
     {
-        AddonLifecycle.UnregisterListener(OnDraw, OnClose);
+        addonLifecycle.UnregisterListener(OnDrawBag, OnDrawShop, OnClose);
+        commands.RemoveHandler(Command);
+        pluginInterface.UiBuilder.Draw -= windowSystem.Draw;
+        pluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
+        pluginInterface.UiBuilder.OpenMainUi -= settingsWindow.Toggle;
 
         // The game's windows may only be changed on its main thread.
-        Framework.RunOnFrameworkThread(RemoveEverything).Wait();
+        framework.RunOnFrameworkThread(RemoveEverything).Wait();
     }
 
-    /// <summary>Runs just before the game draws one of the bag windows.</summary>
-    private void OnDraw(AddonEvent type, AddonArgs args)
+    private void OnCommand(string command, string arguments) => settingsWindow.Toggle();
+
+    private void OnDrawBag(AddonEvent type, AddonArgs args)
+        => Update(args, OnDrawBag, window => new BagWindow((AtkUnitBase*)window, args.AddonName, images!, unlocks, settings));
+
+    private void OnDrawShop(AddonEvent type, AddonArgs args)
     {
-        try
-        {
-            UpdateWindow((AtkUnitBase*)args.Addon.Address, args.AddonName);
-        }
-        catch (Exception ex)
-        {
-            // Most likely a game patch changed something. Stop instead of failing on every frame.
-            Log.Error(ex, "Could not update {Window}. Check marks are off until the plugin is reloaded.", args.AddonName);
-            AddonLifecycle.UnregisterListener(AddonEvent.PreDraw, BagWindows.Names, OnDraw);
-        }
+        // Don't touch shops at all while they are turned off, unless there are check marks to hide.
+        if (settings.ShowInShops || windows.ContainsKey(args.Addon.Address))
+            Update(args, OnDrawShop, window => new ShopWindow((AtkUnitBase*)window, images!, unlocks, settings));
     }
 
     /// <summary>Runs just before the game destroys a window. Our check marks have to be gone by then.</summary>
     private void OnClose(AddonEvent type, AddonArgs args)
     {
-        if (windows.Remove(args.Addon.Address, out var marks))
-            RemoveMarks((AtkUnitBase*)args.Addon.Address, marks);
+        if (windows.Remove(args.Addon.Address, out var window))
+            window.Remove();
     }
 
-    private void UpdateWindow(AtkUnitBase* window, string name)
+    /// <summary>Updates the check marks in a window, and adds them first if the window is new.</summary>
+    private void Update(AddonArgs args, IAddonLifecycle.AddonEventDelegate listener, Func<nint, MarkedWindow> addMarks)
     {
-        if (!windows.TryGetValue((nint)window, out var marks))
+        try
         {
-            marks = AddMarks(window, name);
-            windows.Add((nint)window, marks);
+            images ??= new CheckMarkImages();
+
+            if (!windows.TryGetValue(args.Addon.Address, out var window))
+            {
+                window = addMarks(args.Addon.Address);
+                windows.Add(args.Addon.Address, window);
+            }
+
+            window.Update();
         }
-
-        // Which part of which bag this window shows right now. Null if it can't be determined.
-        var page = BagWindows.GetVisiblePage(window, name);
-
-        for (var slot = 0; slot < marks.Length; slot++)
+        catch (Exception ex)
         {
-            if (marks[slot] is { } mark)
-                mark.SetVisible(page is { } p && IsAlreadyUnlocked(p.GetItemId(slot), mark.ShownIconId));
+            // Most likely a game patch changed something. Stop instead of failing on every frame.
+            // Bags and shops are separate, so the other one keeps working.
+            log.Error(ex, "Could not update {Window}. These check marks stop until the plugin is reloaded.", args.AddonName);
+            addonLifecycle.UnregisterListener(listener);
         }
-    }
-
-    /// <summary>Whether this item unlocks something that the current character already has.</summary>
-    /// <param name="itemId">The item in the slot, or 0 for an empty slot.</param>
-    /// <param name="shownIconId">The icon the slot shows on screen, or 0 for none.</param>
-    private static bool IsAlreadyUnlocked(uint itemId, uint shownIconId)
-    {
-        if (itemId == 0 || shownIconId == 0 || !DataManager.GetExcelSheet<Item>().TryGetRow(itemId, out var item))
-            return false;
-
-        // Safety net: if the slot shows another icon than the item we looked up, we have the
-        // wrong item (for example while a bag is being sorted). No check mark beats a wrong one.
-        if (item.Icon != shownIconId)
-            return false;
-
-        // Dalamud answers this from the game's own unlock data. It returns false for items
-        // that can't be unlocked at all, such as potions or gear.
-        return UnlockState.IsItemUnlocked(item);
-    }
-
-    /// <summary>Adds one hidden check mark to every slot of a window.</summary>
-    private CheckMark?[] AddMarks(AtkUnitBase* window, string name)
-    {
-        image ??= new CheckMarkImage();
-
-        var slotNodeIds = BagWindows.GetSlotNodeIds(name);
-        var marks = new CheckMark?[slotNodeIds.Length];
-
-        for (var slot = 0; slot < marks.Length; slot++)
-        {
-            var node = window->GetNodeById(slotNodeIds[slot]);
-            var slotComponent = node == null ? null : node->GetAsAtkComponentDragDrop();
-
-            if (slotComponent != null && slotComponent->AtkComponentIcon != null)
-                marks[slot] = new CheckMark(node, slotComponent, image, (uint)slot);
-        }
-
-        // Tell the window that it has new parts to draw.
-        window->UldManager.UpdateDrawNodeList();
-        return marks;
-    }
-
-    private static void RemoveMarks(AtkUnitBase* window, CheckMark?[] marks)
-    {
-        // Take the check marks out of the window first, and free them only once it no longer lists them.
-        foreach (var mark in marks)
-            mark?.Unlink();
-
-        window->UldManager.UpdateDrawNodeList();
-
-        foreach (var mark in marks)
-            mark?.Free();
     }
 
     private void RemoveEverything()
     {
-        foreach (var (window, marks) in windows)
-            RemoveMarks((AtkUnitBase*)window, marks);
+        foreach (var window in windows.Values)
+            window.Remove();
 
         windows.Clear();
-        image?.Free();
-        image = null;
+        images?.Free();
+        images = null;
     }
 }
