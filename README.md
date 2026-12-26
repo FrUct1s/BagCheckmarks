@@ -50,12 +50,6 @@ Type `/bagcheckmarks`, or press the gear in the plugin installer.
 
 That address has [all of FrUct1s' plugins](https://github.com/FrUct1s/Plugins), so you only need to add it once.
 
-**Used the old address** (`…/BagCheckmarks/main/repo.json`)? It still gets updates. To switch, delete the plugin in the installer, replace the old address with the new one and install the plugin again. Your settings stay.
-
-### Testing versions
-
-New versions come out as a testing version first. To get them, turn on **Get plugin testing builds** in `/xlsettings` under **Experimental**, then right-click BagCheckmarks in the plugin installer and choose **Receive plugin testing versions**.
-
 ## License
 
 [MIT](LICENSE). Final Fantasy XIV is a trademark of Square Enix. This project is not affiliated with Square Enix.
