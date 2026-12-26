@@ -21,9 +21,6 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
         .Where(items => items.Key.Length > 0)
         .ToDictionary(items => items.Key, items => items.ToList()));
 
-    // The items behind each text that was seen in a shop.
-    private readonly Dictionary<string, List<Item>> itemsByShownName = [];
-
     /// <summary>For bags, where the item is known.</summary>
     /// <param name="itemId">The item in the slot, or 0 for an empty slot.</param>
     /// <param name="shownIconId">The icon the slot shows on screen, or 0 for none.</param>
@@ -39,22 +36,12 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
         return item.Icon == shownIconId && unlockState.IsItemUnlocked(item);
     }
 
+    /// <summary>False for a moment after the plugin starts, until all item names are read.</summary>
+    public bool KnowsNames => itemsByName.IsCompletedSuccessfully;
+
     /// <summary>For shops, where only the name on screen is known.</summary>
-    /// <returns>Null if no item that unlocks something has this name.</returns>
-    public bool? IsUnlocked(string name)
-    {
-        if (!itemsByName.IsCompletedSuccessfully)
-            return null;
-
-        // Remember the search result, because this runs for every row each time a shop is drawn.
-        if (!itemsByShownName.TryGetValue(name, out var items))
-            itemsByShownName[name] = items = FindItems(name);
-
-        // Should several items fit, only say yes if it is true for all of them.
-        return items.Count == 0 ? null : items.TrueForAll(unlockState.IsItemUnlocked);
-    }
-
-    private List<Item> FindItems(string name)
+    /// <returns>The items that unlock something and have this name. Usually one or none.</returns>
+    public List<Item> FindItems(string name)
     {
         if (itemsByName.Result.TryGetValue(name, out var items))
             return items;
@@ -69,6 +56,9 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
             .SelectMany(entry => entry.Value)
             .ToList();
     }
+
+    /// <summary>Should several items fit a name, this only says yes if it is true for all of them.</summary>
+    public bool AreUnlocked(List<Item> items) => items.Count > 0 && items.TrueForAll(unlockState.IsItemUnlocked);
 
     /// <summary>Removes invisible characters, such as the hyphenation hints in German item names.</summary>
     public static string CleanName(string name) => name.Replace("\u00AD", string.Empty).Trim();

@@ -1,6 +1,5 @@
 // Written by Claude, Anthropic's AI model. See README.md.
 
-using System;
 using FFXIVClientStructs.FFXIV.Client.System.Memory;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 
@@ -24,28 +23,30 @@ internal sealed unsafe class CheckMarkImages
         new("ui/uld/ListIcon.tex", 0, 25, 24, 23),        // green
     ];
 
-    private readonly AtkUldPart* images;
-
-    /// <summary>One of the images: its texture, and where the check mark is in it.</summary>
-    public AtkUldPart Get(CheckMarkColor color) => images[(int)color];
+    /// <summary>The images in the form the game's windows expect.</summary>
+    public AtkUldPartsList* PartsList { get; private set; }
 
     public CheckMarkImages()
     {
         // The game reads this memory, so it has to come from the game's own allocator.
-        images = GameMemory.Allocate<AtkUldPart>(Sources.Length);
+        var parts = Allocate<AtkUldPart>(Sources.Length);
 
         for (var i = 0; i < Sources.Length; i++)
         {
-            var asset = GameMemory.Allocate<AtkUldAsset>();
+            var asset = Allocate<AtkUldAsset>();
             asset->AtkTexture.Ctor();
             asset->AtkTexture.LoadTextureWithDefaultVersion(Sources[i].Texture);
 
-            images[i].UldAsset = asset;
-            images[i].U = Sources[i].Left;
-            images[i].V = Sources[i].Top;
-            images[i].Width = Sources[i].Width;
-            images[i].Height = Sources[i].Height;
+            parts[i].UldAsset = asset;
+            parts[i].U = Sources[i].Left;
+            parts[i].V = Sources[i].Top;
+            parts[i].Width = Sources[i].Width;
+            parts[i].Height = Sources[i].Height;
         }
+
+        PartsList = Allocate<AtkUldPartsList>();
+        PartsList->PartCount = (uint)Sources.Length;
+        PartsList->Parts = parts;
     }
 
     /// <summary>Gives the memory back. Only call this once no check mark uses the images any more.</summary>
@@ -53,28 +54,23 @@ internal sealed unsafe class CheckMarkImages
     {
         for (var i = 0; i < Sources.Length; i++)
         {
-            var asset = images[i].UldAsset;
+            var asset = PartsList->Parts[i].UldAsset;
             asset->AtkTexture.ReleaseTexture();
-            GameMemory.Free(asset);
+            IMemorySpace.Free(asset, (ulong)sizeof(AtkUldAsset));
         }
 
-        GameMemory.Free(images, Sources.Length);
+        IMemorySpace.Free(PartsList->Parts, (ulong)(sizeof(AtkUldPart) * Sources.Length));
+        IMemorySpace.Free(PartsList, (ulong)sizeof(AtkUldPartsList));
+        PartsList = null;
     }
-}
 
-/// <summary>Memory that the game reads too.</summary>
-internal static unsafe class GameMemory
-{
-    public static T* Allocate<T>(int count = 1) where T : unmanaged
+    private static T* Allocate<T>(int count = 1) where T : unmanaged
     {
         var size = (ulong)(sizeof(T) * count);
         var memory = (T*)IMemorySpace.GetUISpace()->Malloc(size, 8);
         IMemorySpace.Memset(memory, 0, size);
         return memory;
     }
-
-    public static void Free<T>(T* memory, int count = 1) where T : unmanaged
-        => IMemorySpace.Free(memory, (ulong)(sizeof(T) * count));
 }
 
 /// <summary>
@@ -99,31 +95,21 @@ internal sealed unsafe class CheckMark
     // Ids for our parts, far away from the ones the game uses.
     private const uint FirstNodeId = 0x42430000;
 
-    private readonly CheckMarkImages images;
     private readonly AtkImageNode* node;
-
-    // What the node shows. Each check mark has its own, so that each can be cut off on its own.
-    private readonly AtkUldPartsList* partsList;
 
     /// <summary>Adds a hidden check mark to a window, right on top of an existing part of it.</summary>
     public CheckMark(AtkResNode* below, CheckMarkImages images, uint number)
     {
-        this.images = images;
-
-        partsList = GameMemory.Allocate<AtkUldPartsList>();
-        partsList->PartCount = 1;
-        partsList->Parts = GameMemory.Allocate<AtkUldPart>();
-        partsList->Parts[0] = images.Get(CheckMarkColor.Golden);
-
         node = IMemorySpace.GetUISpace()->Create<AtkImageNode>();
         node->Type = NodeType.Image;
         node->NodeId = FirstNodeId + number;
-        node->NodeFlags = NodeFlags.AnchorTop | NodeFlags.AnchorLeft | NodeFlags.Enabled; // hidden at first
-        node->PartsList = partsList;
+        node->NodeFlags = NodeFlags.AnchorTop | NodeFlags.AnchorLeft | NodeFlags.Enabled | NodeFlags.Visible;
+        node->PartsList = images.PartsList;
         node->WrapMode = 1;
         node->SetScale(1, 1);
-        node->SetAlpha(255);
         node->MultiplyRed = node->MultiplyGreen = node->MultiplyBlue = 100; // normal colors
+        UseColor(CheckMarkColor.Golden);
+        Hide();
 
         LinkAbove(below);
     }
@@ -132,56 +118,43 @@ internal sealed unsafe class CheckMark
 
     /// <summary>Shows the check mark in the top right corner of an icon, for bags.</summary>
     public void ShowTopRight(float iconRight, float iconTop, CheckMarkColor color)
-        => Show(iconRight + TopRightX, iconTop + TopRightY, color, float.MinValue, float.MaxValue);
+        => Show(iconRight + TopRightX, iconTop + TopRightY, color);
 
-    /// <summary>
-    /// Shows the check mark in the bottom right corner of an icon, for lists. Like the row it is
-    /// on, it is cut off where the list ends.
-    /// </summary>
-    public void ShowBottomRight(float iconRight, float iconBottom, CheckMarkColor color, float listTop, float listBottom)
-        => Show(iconRight + BottomRightX, iconBottom + BottomRightY, color, listTop, listBottom);
+    /// <summary>Shows the check mark in the bottom right corner of an icon, for lists.</summary>
+    public void ShowBottomRight(float iconRight, float iconBottom, CheckMarkColor color)
+        => Show(iconRight + BottomRightX, iconBottom + BottomRightY, color);
 
-    private void Show(float x, float y, CheckMarkColor color, float minY, float maxY)
+    private void Show(float x, float y, CheckMarkColor color)
     {
-        var image = images.Get(color);
-
-        // How many pixels to cut off at the top and at the bottom.
-        var cutTop = Math.Clamp((int)MathF.Ceiling(minY - y), 0, image.Height);
-        var cutBottom = Math.Clamp((int)MathF.Ceiling(y + image.Height - maxY), 0, image.Height);
-
-        var height = image.Height - cutTop - cutBottom;
-        if (height <= 0)
-        {
-            Hide();
-            return;
-        }
-
-        image.V += (ushort)cutTop;
-        image.Height = (ushort)height;
-        y += cutTop;
-
-        // Only touch the window if something changed.
-        ref var shown = ref partsList->Parts[0];
-        if (shown.UldAsset != image.UldAsset || shown.V != image.V || shown.Height != image.Height
-            || node->Width != image.Width || node->Height != image.Height)
-        {
-            shown = image;
-            node->SetWidth(image.Width);
-            node->SetHeight(image.Height);
-            node->DrawFlags |= 1; // draw this again
-        }
+        if (node->PartId != (ushort)color)
+            UseColor(color);
 
         if (node->X != x || node->Y != y)
             node->SetPositionFloat(x, y);
 
-        if (!node->IsVisible())
-            node->ToggleVisibility(true);
+        if (node->Color.A != 255)
+            node->SetAlpha(255);
+
+        node->IsDrawDisabled = false;
     }
 
+    // The game doesn't keep the position of invisible parts up to date, so a check mark that
+    // comes back could flash in its old place. That is why this makes it transparent instead.
+    // That takes effect one frame later, so it is also not drawn from now on.
     public void Hide()
     {
-        if (node->IsVisible())
-            node->ToggleVisibility(false);
+        if (node->Color.A != 0)
+            node->SetAlpha(0);
+
+        node->IsDrawDisabled = true;
+    }
+
+    private void UseColor(CheckMarkColor color)
+    {
+        var part = node->PartsList->Parts[(int)color];
+        node->PartId = (ushort)color;
+        node->SetWidth(part.Width);
+        node->SetHeight(part.Height);
     }
 
     // The parts of a window form a linked list. "Previous" means drawn later, so on top.
@@ -195,7 +168,10 @@ internal sealed unsafe class CheckMark
             below->PrevSiblingNode->NextSiblingNode = Node;
 
         below->PrevSiblingNode = Node;
-        Node->ParentNode->ChildCount++;
+
+        // Components, such as the rows of a list, don't count their children.
+        if ((ushort)Node->ParentNode->Type < 1000)
+            Node->ParentNode->ChildCount++;
     }
 
     /// <summary>Takes the check mark out of the window again.</summary>
@@ -210,16 +186,14 @@ internal sealed unsafe class CheckMark
         if (Node->ParentNode->ChildNode == Node)
             Node->ParentNode->ChildNode = Node->PrevSiblingNode;
 
-        Node->ParentNode->ChildCount--;
+        if ((ushort)Node->ParentNode->Type < 1000)
+            Node->ParentNode->ChildCount--;
     }
 
     /// <summary>Gives the memory back. Call <see cref="Unlink"/> first.</summary>
     public void Free()
     {
-        // We allocated the image list, so we free it. The texture itself is shared and stays.
-        node->PartsList = null;
+        node->PartsList = null; // shared with the other check marks, so it must survive
         node->Destroy(true);
-        GameMemory.Free(partsList->Parts);
-        GameMemory.Free(partsList);
     }
 }

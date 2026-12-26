@@ -10,5 +10,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": false,
-  "Changelog": "Shops: the check mark is now at the bottom right of the icon, as on the market board, and also shows on rows that are only partly visible."
+  "Changelog": "Shops: the check marks now scroll smoothly together with the list."
 }

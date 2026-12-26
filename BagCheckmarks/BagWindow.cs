@@ -31,7 +31,6 @@ internal sealed unsafe class BagWindow : MarkedWindow
                 continue;
 
             var mark = new CheckMark(node, images, (uint)number);
-            marks.Add(mark);
             slots.Add(new Slot(number, (nint)node, (nint)component, mark));
         }
 
@@ -58,5 +57,19 @@ internal sealed unsafe class BagWindow : MarkedWindow
             else
                 slot.Mark.Hide();
         }
+    }
+
+    public override void Remove()
+    {
+        // Free the check marks only once the window no longer lists them.
+        foreach (var slot in slots)
+            slot.Mark.Unlink();
+
+        window->UldManager.UpdateDrawNodeList();
+
+        foreach (var slot in slots)
+            slot.Mark.Free();
+
+        slots.Clear();
     }
 }
