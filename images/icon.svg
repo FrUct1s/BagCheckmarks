@@ -1,25 +1,59 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Original drawing. The shapes are inspired by Final Fantasy XIV's inventory bag and company chest. -->
   <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5570"/><stop offset="1" stop-color="#1c2131"/></linearGradient>
+    <radialGradient id="tile" cx=".55" cy=".5" r=".75"><stop offset="0" stop-color="#6d1c20"/><stop offset=".55" stop-color="#8f2a2d"/><stop offset="1" stop-color="#b23a3a"/></radialGradient>
     <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc9a"/><stop offset="1" stop-color="#8d6a2c"/></linearGradient>
-    <linearGradient id="bag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9783f"/><stop offset="1" stop-color="#6e3f1d"/></linearGradient>
-    <linearGradient id="flap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d79655"/><stop offset="1" stop-color="#9a5e2c"/></linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf0bf"/><stop offset=".45" stop-color="#cfae66"/><stop offset=".72" stop-color="#9a7a45"/><stop offset="1" stop-color="#f2bd78"/></linearGradient>
+    <linearGradient id="flap" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fffbe2"/><stop offset=".6" stop-color="#ead89a"/><stop offset="1" stop-color="#c3a35c"/></linearGradient>
     <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdf6b"/><stop offset="1" stop-color="#f09a1a"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9aeb8"/><stop offset="1" stop-color="#5c616d"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79a35"/><stop offset="1" stop-color="#7f5d1b"/></linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#80611f"/><stop offset="1" stop-color="#493610"/></linearGradient>
+    <radialGradient id="disc" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#f3d27a"/><stop offset="1" stop-color="#84601a"/></radialGradient>
     <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>
-    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+    <clipPath id="inside"><rect x="21" y="21" width="470" height="470" rx="77"/></clipPath>
   </defs>
-  <rect x="14" y="14" width="484" height="484" rx="84" fill="url(#tile)" stroke="url(#rim)" stroke-width="14"/>
-  <ellipse cx="238" cy="440" rx="165" ry="20" fill="#000" opacity=".45" filter="url(#soft)"/>
-  <!-- strap, bag, flap, buckle -->
-  <path d="M158 212 C158 108 318 108 318 212" fill="none" stroke="#5a3216" stroke-width="30" stroke-linecap="round"/>
-  <path d="M158 212 C158 108 318 108 318 212" fill="none" stroke="#a96a35" stroke-width="16" stroke-linecap="round"/>
-  <path d="M92 214 H384 Q400 214 402 232 L416 392 Q418 436 374 436 H102 Q58 436 60 392 L74 232 Q76 214 92 214Z" fill="url(#bag)" stroke="#432410" stroke-width="10"/>
-  <path d="M84 206 H392 Q410 206 408 226 Q400 336 238 340 Q76 336 68 226 Q66 206 84 206Z" fill="url(#flap)" stroke="#432410" stroke-width="10"/>
-  <path d="M92 236 Q108 312 238 316 Q368 312 384 236" fill="none" stroke="#f0c48c" stroke-width="5" stroke-dasharray="14 11" opacity=".75"/>
-  <rect x="208" y="306" width="60" height="70" rx="12" fill="url(#gold)" stroke="#5e3a0c" stroke-width="8"/>
-  <rect x="230" y="326" width="16" height="30" rx="6" fill="#5e3a0c"/>
-  <!-- check mark, top right like in the plugin -->
-  <path d="M276 150 L338 212 L446 86" fill="none" stroke="#ffc23a" stroke-width="66" stroke-linejoin="miter" opacity=".75" filter="url(#glow)"/>
-  <path d="M276 150 L338 212 L446 86" fill="none" stroke="#4a2c06" stroke-width="66"/>
+  <rect x="14" y="14" width="484" height="484" rx="84" fill="url(#tile)"/>
+
+  <!-- Free company chest, top left, behind the bag -->
+  <g transform="rotate(-9 140 190)">
+    <rect x="62" y="66" width="184" height="270" rx="14" fill="#1c0507" opacity=".7" filter="url(#shadow)"/>
+    <g stroke="#2b1d0c" stroke-width="7" stroke-linejoin="round">
+      <path d="M70 326 V346 H92 L98 326Z M178 326 L184 346 H206 V326Z" fill="#4c515c"/>
+      <path d="M198 118 L236 104 V306 L198 326Z" fill="url(#side)"/>
+      <rect x="62" y="118" width="136" height="208" fill="url(#front)"/>
+      <path d="M50 118 L78 62 H188 L212 118Z" fill="url(#front)"/>
+      <path d="M188 62 L218 54 L248 102 L212 118Z" fill="url(#side)"/>
+      <path d="M44 108 H214 L250 94 V110 L214 128 H44Z" fill="url(#steel)"/>
+      <path d="M54 300 H202 L240 284 V300 L202 318 H54Z" fill="url(#steel)"/>
+    </g>
+    <g fill="none" stroke="#6b4c12" stroke-width="6" stroke-linecap="round">
+      <path d="M76 142 H102 M76 142 V168 M184 142 H158 M184 142 V168 M76 286 H102 M76 286 V262 M184 286 H158 M184 286 V262"/>
+    </g>
+    <circle cx="130" cy="214" r="49" fill="url(#disc)" stroke="#3a280b" stroke-width="7"/>
+    <circle cx="130" cy="214" r="30" fill="none" stroke="#6b4c12" stroke-width="6"/>
+    <circle cx="130" cy="214" r="12" fill="#f7dc8d" stroke="#3a280b" stroke-width="5"/>
+  </g>
+
+  <!-- Inventory bag, bottom right, in front -->
+  <g clip-path="url(#inside)">
+    <path d="M205 262 C150 330 150 452 236 474 C300 490 400 488 444 458 C486 420 470 330 420 278Z" fill="#1c0507" opacity=".8" filter="url(#shadow)"/>
+  </g>
+  <g stroke="#3b1a0c" stroke-width="9" stroke-linejoin="round">
+    <path fill-rule="evenodd" fill="url(#bag)" d="M206 250 C196 292 158 318 156 374 C154 432 200 474 296 478 C394 482 462 446 466 384 C469 336 436 304 418 276 C404 254 372 244 340 240 Z
+      M234 276 C262 256 330 250 384 268 C396 274 396 290 388 300 C350 322 300 334 258 332 C242 322 228 294 234 276Z"/>
+    <path d="M234 276 C262 256 330 250 384 268 C396 274 396 290 388 300 C350 322 300 334 258 332 C242 322 228 294 234 276Z" fill="#451216"/>
+    <path d="M206 262 C212 222 204 190 180 160 C214 158 262 140 300 116 C322 146 326 206 352 252 C310 246 262 254 234 276 C226 280 212 276 206 262Z" fill="url(#flap)"/>
+    <path d="M364 344 C376 336 390 338 394 350 L400 380 C400 394 378 400 372 388 L360 360 C358 352 360 347 364 344Z" fill="#451216" stroke-width="7"/>
+  </g>
+  <path d="M176 372 C176 350 190 330 204 312" fill="none" stroke="#fffbe2" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+
+  <!-- Check mark, top right like in the plugin -->
+  <path d="M276 150 L338 212 L446 86" fill="none" stroke="#2a0507" stroke-width="84" opacity=".55" filter="url(#glow)"/>
+  <path d="M276 150 L338 212 L446 86" fill="none" stroke="#ffc23a" stroke-width="66" opacity=".6" filter="url(#glow)"/>
+  <path d="M276 150 L338 212 L446 86" fill="none" stroke="#3a1c04" stroke-width="66"/>
   <path d="M281 155 L338 212 L441 92" fill="none" stroke="url(#gold)" stroke-width="46"/>
+
+  <rect x="14" y="14" width="484" height="484" rx="84" fill="none" stroke="url(#rim)" stroke-width="14"/>
 </svg>
