@@ -12,6 +12,7 @@ A small [Dalamud](https://github.com/goatcorp/Dalamud) plugin for Final Fantasy 
 |---|---|---|
 | **Inventory** | <img src="images/inventory-golden.png" alt="Inventory with golden check marks"> | <img src="images/inventory-green.png" alt="Inventory with green check marks"> |
 | **Shop** | <img src="images/shop-golden.png" alt="Shop with golden check marks on cards that are already owned"> | <img src="images/shop-green.png" alt="Shop with green check marks on cards that are already owned"> |
+| **Market board** | <img src="images/market-board.png" alt="Market board with a rainbow border around an item that is still missing"> | |
 | **Company chest** | | <img src="images/company-chest.png" alt="Free company chest with green check marks"> |
 
 ## What gets marked
