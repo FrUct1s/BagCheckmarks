@@ -10,5 +10,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": false,
-  "Changelog": "First version."
+  "Changelog": "First version. Check marks in the inventory, saddlebags, retainer inventories and the free company chest."
 }

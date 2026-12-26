@@ -1,7 +1,7 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <!-- The Dalamud SDK sets the target framework, the game/Dalamud references and builds latest.zip in Release. -->
   <PropertyGroup>
-    <!-- Releases take the version from the git tag instead (see .github/workflows/release.yml). -->
+    <!-- Raising this number on the main branch publishes a new release (see .github/workflows/release.yml). -->
     <Version>1.0.0.0</Version>
     <PackageProjectUrl>https://github.com/FrUct1s/BagCheckmarks</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

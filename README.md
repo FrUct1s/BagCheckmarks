@@ -30,12 +30,11 @@ There is nothing to set up. The plugin only reads and draws. It never uses, move
 
 ## Release an update
 
-Push a tag with the new version. GitHub then builds the plugin, publishes the release and updates `repo.json`. The tag's message becomes the changelog.
+1. In `BagCheckmarks/BagCheckmarks.csproj`, raise the number in `<Version>`.
+2. In `BagCheckmarks/BagCheckmarks.json`, write what changed under `Changelog`.
+3. Push both to `main`. You can also edit them directly on GitHub.
 
-```
-git tag -a v1.0.1.0 -m "What changed"
-git push origin v1.0.1.0
-```
+GitHub then builds the plugin, publishes the release and updates `repo.json`, and everyone who added the repository gets the update.
 
 After a major game patch, Dalamud usually needs a new API version. Raise the number in the first line of `BagCheckmarks/BagCheckmarks.csproj` to match, then release.
 

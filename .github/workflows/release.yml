@@ -1,12 +1,15 @@
 # Written by Claude, Anthropic's AI model. See README.md.
 #
-# Push a tag such as v1.0.1.0 and this builds the plugin, publishes it as a release
-# and updates repo.json, so everyone who added the repository gets the update.
+# Raise <Version> in BagCheckmarks.csproj on the main branch and this builds the plugin,
+# publishes it as a release and updates repo.json, so everyone who added the repository
+# gets the update. If that version is already released, nothing happens.
 name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: ["BagCheckmarks/BagCheckmarks.csproj"]
+  workflow_dispatch:
 
 permissions:
   contents: write # create the release and commit repo.json
@@ -22,37 +25,46 @@ jobs:
       DALAMUD_HOME: ${{ github.workspace }}/dalamud/
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
+
+      - name: Check whether this version is new
+        id: version
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' BagCheckmarks/BagCheckmarks.csproj)
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already released."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-dotnet@v4
+        if: steps.version.outputs.new
         with:
           dotnet-version: 10.0.x
 
-      - name: Download Dalamud
+      - name: Build
+        if: steps.version.outputs.new
         run: |
           curl -fsSL https://goatcorp.github.io/dalamud-distrib/latest.zip -o dalamud.zip
           unzip -q dalamud.zip -d dalamud
-
-      - name: Build
-        run: |
-          git checkout --quiet "$GITHUB_REF_NAME"
-          dotnet build BagCheckmarks -c Release -p:Version="${GITHUB_REF_NAME#v}"
+          dotnet build BagCheckmarks -c Release
 
       - name: Publish the release
+        if: steps.version.outputs.new
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          # The message of an annotated tag becomes the changelog.
-          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > notes.md
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md \
+          # The changelog comes from BagCheckmarks.json.
+          jq -r .Changelog BagCheckmarks/BagCheckmarks.json > notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md \
             BagCheckmarks/bin/Release/BagCheckmarks/latest.zip
 
       - name: Update repo.json
+        if: steps.version.outputs.new
         run: |
-          git checkout --quiet main
           python3 scripts/make_repo_json.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add repo.json
-          git diff --cached --quiet || git commit -m "Update repo.json for $GITHUB_REF_NAME"
-          git push origin main
+          git diff --cached --quiet || git commit -m "Update repo.json for ${{ steps.version.outputs.tag }}"
+          git push
