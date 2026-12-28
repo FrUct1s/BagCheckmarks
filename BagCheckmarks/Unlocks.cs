@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Dalamud.Excel.Sheets;
 using Dalamud.Plugin.Services;
-using Lumina.Excel.Sheets;
 
 namespace BagCheckmarks;
 

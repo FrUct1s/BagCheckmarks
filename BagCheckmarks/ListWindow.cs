@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using Dalamud.Excel.Sheets;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using Lumina.Excel.Sheets;
 using Lumina.Text.ReadOnly;
 
 namespace BagCheckmarks;

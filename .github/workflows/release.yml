@@ -69,8 +69,15 @@ jobs:
           TAG: ${{ steps.plan.outputs.tag }}
           KIND: ${{ github.ref_name == 'main' && '--latest' || '--prerelease' }}
         run: |
-          curl -fsSL https://goatcorp.github.io/dalamud-distrib/latest.zip -o dalamud.zip
-          unzip -q dalamud.zip -d dalamud
+          # A Dalamud with the API level of our SDK: the released one, else staging, else the preview.
+          api=$(sed -n 's:.*Dalamud\.NET\.Sdk/\([0-9]*\).*:\1:p' BagCheckmarks/BagCheckmarks.csproj)
+          for track in "" stg/ "api$api/"; do
+            curl -fsSL "https://goatcorp.github.io/dalamud-distrib/${track}latest.zip" -o dalamud.zip || continue
+            rm -rf dalamud
+            unzip -q dalamud.zip -d dalamud
+            if grep -q "\"Dalamud/$api\." dalamud/Dalamud.deps.json; then break; fi
+          done
+          grep "\"Dalamud/$api\." dalamud/Dalamud.deps.json # stops here if there is none yet
           dotnet build BagCheckmarks -c Release
           gh release create "$TAG" "$KIND" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md \
             BagCheckmarks/bin/Release/BagCheckmarks/latest.zip

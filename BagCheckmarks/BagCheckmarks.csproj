@@ -1,4 +1,4 @@
-<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+<Project Sdk="Dalamud.NET.Sdk/16.0.0">
   <!-- The Dalamud SDK sets the target framework, the game/Dalamud references and builds latest.zip in Release. -->
   <PropertyGroup>
     <!-- Raising this number on the main branch publishes a new release (see .github/workflows/release.yml). -->
