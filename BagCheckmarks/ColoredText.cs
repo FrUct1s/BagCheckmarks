@@ -1,5 +1,7 @@
 using System.Numerics;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Lumina.Text;
+using Lumina.Text.ReadOnly;
 
 namespace BagCheckmarks;
 
@@ -62,17 +64,14 @@ internal static class ColoredText
     }
 
     /// <summary>
-    /// Adds what can be typed after a command, for example ([on] | [off]).
-    /// Brackets and lines get no color, so they look like normal chat text.
+    /// Adds text in brackets that can be clicked. What a click does was given to Dalamud together with the link.
+    /// The brackets get no color, so they look like normal chat text.
     /// </summary>
-    public static SeStringBuilder AppendOptions(this SeStringBuilder message, CommandOption[] options)
-    {
-        message.Append("(");
-        for (var i = 0; i < options.Length; i++)
-            message.Append(i == 0 ? "[" : " | [").AppendColored(options[i].Name, options[i].TextColors).Append("]");
-
-        return message.Append(")");
-    }
+    public static SeStringBuilder AppendLink(this SeStringBuilder message, DalamudLinkPayload link, string text, TextColor[] colors)
+        => message
+            .Append((ReadOnlySeStringSpan)link.Encode()) // the link starts here
+            .Append("[").AppendColored(text, colors).Append("]")
+            .Append((ReadOnlySeStringSpan)RawPayload.LinkTerminator.Encode()); // and ends here
 
     /// <summary>Adds one line for each setting, with its symbol and state in the current color.</summary>
     public static SeStringBuilder AppendStates(this SeStringBuilder message, Settings settings)

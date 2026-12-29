@@ -14,7 +14,6 @@ using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Excel;
 using Lumina.Text;
-using Lumina.Text.ReadOnly;
 
 namespace BagCheckmarks;
 
@@ -42,6 +41,9 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly WindowSystem windowSystem = new("BagCheckmarks");
     private readonly SettingsWindow settingsWindow;
     private readonly DalamudLinkPayload settingsLink;
+
+    // The links in the reply to a wrong command. The key is what a click runs, for example "border green".
+    private readonly Dictionary<string, DalamudLinkPayload> commandLinks = [];
     private readonly ServerInfoBar serverInfoBar;
 
     // The game windows that have our marks. The key is the window's address in memory.
@@ -87,6 +89,10 @@ public sealed unsafe class Plugin : IDalamudPlugin
         commands.AddHandler(ChatCommands.LongName, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}", });
         commands.AddHandler(ChatCommands.Name, new CommandInfo(OnCommand) { HelpMessage = "Short for /bagcheckmarks. The settings window shows even shorter commands when you hover over a setting." });
         settingsLink = chat.AddChatLinkHandler(0, (_, _) => OpenSettings());
+        AddCommandLinks("check", ChatCommands.OnOffAndColors);
+        AddCommandLinks("border", ChatCommands.OnOffAndColors);
+        AddCommandLinks("shops", ChatCommands.OnOff);
+        AddCommandLinks("market", ChatCommands.OnOff);
         serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings, PrintState);
 
         clientState.Logout += OnLogout;
@@ -186,18 +192,35 @@ public sealed unsafe class Plugin : IDalamudPlugin
         text.AppendNewLine().Append($"{ChatCommands.Name} status");
         Print(text);
 
+        // For example: /bagc shops ([on] | [off]). A click on an option runs that command.
         void AppendCommand(string name, TextColor[] colors, CommandOption[] options)
-            => text.AppendNewLine().Append($"{ChatCommands.Name} ").AppendColored(name, colors).Append(" ").AppendOptions(options);
+        {
+            text.AppendNewLine().Append($"{ChatCommands.Name} ").AppendColored(name, colors);
+            for (var i = 0; i < options.Length; i++)
+                text.Append(i == 0 ? " (" : " | ").AppendLink(commandLinks[$"{name} {options[i].Name}"], options[i].Name, options[i].TextColors);
+
+            text.Append(")");
+        }
+    }
+
+    /// <summary>Tells Dalamud what a click on each option of a setting does: the same as typing that command.</summary>
+    private void AddCommandLinks(string name, CommandOption[] options)
+    {
+        foreach (var option in options)
+        {
+            // Every link needs its own number. 0 is the link that opens the settings.
+            var arguments = $"{name} {option.Name}";
+            commandLinks.Add(arguments, chat.AddChatLinkHandler((uint)commandLinks.Count + 1, (_, _) => OnCommand(ChatCommands.Name, arguments)));
+        }
     }
 
     /// <summary>Prints a chat message with our name in front. A click on the name opens the settings.</summary>
     private void Print(SeStringBuilder text)
     {
-        var message = new SeStringBuilder();
-        message.Append((ReadOnlySeStringSpan)settingsLink.Encode()); // the link starts here
-        message.Append("[").AppendColored(ColoredText.BoxedName, ColoredText.Rainbow).Append("]");
-        message.Append((ReadOnlySeStringSpan)RawPayload.LinkTerminator.Encode()); // and ends here
-        message.Append(" ").Append(text.ToReadOnlySeString());
+        var message = new SeStringBuilder()
+            .AppendLink(settingsLink, ColoredText.BoxedName, ColoredText.Rainbow)
+            .Append(" ")
+            .Append(text.ToReadOnlySeString());
         chat.Print(message.ToArray());
     }
 
