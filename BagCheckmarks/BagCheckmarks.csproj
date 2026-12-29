@@ -2,7 +2,7 @@
   <!-- The Dalamud SDK sets the target framework, the game/Dalamud references and builds latest.zip in Release. -->
   <PropertyGroup>
     <!-- Raising this number on the main branch publishes a new release (see .github/workflows/release.yml). -->
-    <Version>1.2.10.8</Version>
+    <Version>1.2.10.9</Version>
     <PackageProjectUrl>https://github.com/FrUct1s/BagCheckmarks</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <!-- Needed to read and add to the game's own windows. -->
