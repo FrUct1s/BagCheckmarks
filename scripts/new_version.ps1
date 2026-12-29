@@ -41,7 +41,8 @@ try {
 
     if (Invoke-Git tag --list "v$current") {
         $n = [version]$current
-        $suggestion = "$($n.Major).$($n.Minor).$($n.Build + 1).0"
+        # The fourth number is for small changes, the usual case. Type a version for a bigger one.
+        $suggestion = "$($n.Major).$($n.Minor).$($n.Build).$($n.Revision + 1)"
         $answer = (Read-Host "Current version: $current. New version (Enter for $suggestion)").Trim()
         $version = if ($answer) { $answer } else { $suggestion }
 
