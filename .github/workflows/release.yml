@@ -19,7 +19,7 @@ on:
 permissions:
   contents: write # create the release and commit repo.json
 
-# Shared with downloads.yml, so the two never write repo.json at the same time.
+# One at a time, so two runs never write repo.json together.
 concurrency: repo-json
 
 jobs:
