@@ -18,12 +18,8 @@ A small **[Dalamud](https://github.com/goatcorp/Dalamud)** plugin for Final Fant
 > **Written by AI:** this plugin, including its code, icon and documentation, was written by Claude, Anthropic's AI model, at the request of **[FrUct1s](https://github.com/FrUct1s)**.
 
 <p align="center">
-  <img src="images/overview.png" alt="Check marks and borders in golden, green and rainbow, in bags and on the market board">
+  <img src="images/overview.png" alt="Check marks and borders in golden, green and rainbow, in bags, on the market board and in shops">
 </p>
-
-| Shop, <img src="images/golden.svg" height="20" align="absmiddle" alt="golden"> | Shop, <img src="images/green.svg" height="20" align="absmiddle" alt="green"> |
-|---|---|
-| <img src="images/shop-golden-small.png" alt="Shop with golden check marks on cards that are already owned"> | <img src="images/shop-green-small.png" alt="Shop with green check marks on cards that are already owned"> |
 
 ## What gets marked
 
