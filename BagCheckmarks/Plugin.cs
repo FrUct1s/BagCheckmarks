@@ -10,6 +10,7 @@ using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Component.GUI;
+using Lumina.Excel;
 
 namespace BagCheckmarks;
 
@@ -29,6 +30,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly IPluginLog log;
     private readonly IDataManager dataManager;
     private readonly ITextureProvider textures;
+    private readonly IUnlockState unlockState;
 
     private readonly Settings settings;
     private readonly Unlocks unlocks;
@@ -61,6 +63,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         this.log = log;
         this.dataManager = dataManager;
         this.textures = textures;
+        this.unlockState = unlockState;
 
         settings = pluginInterface.GetPluginConfig() as Settings ?? new Settings();
         unlocks = new Unlocks(dataManager, unlockState);
@@ -73,6 +76,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         commands.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = "Open the BagCheckmarks settings." });
 
         clientState.Logout += OnLogout;
+        unlockState.Unlock += OnUnlock;
         addonLifecycle.RegisterListener(AddonEvent.PreDraw, BagLayouts.Names, OnDrawBag);
         addonLifecycle.RegisterListener(AddonEvent.PreFinalize, BagLayouts.Names, OnClose);
         addonLifecycle.RegisterListener(AddonEvent.PreDraw, ListWindow.ShopNames, OnDrawList);
@@ -85,6 +89,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     {
         addonLifecycle.UnregisterListener(OnDrawBag, OnDrawList, OnClose);
         clientState.Logout -= OnLogout;
+        unlockState.Unlock -= OnUnlock;
         commands.RemoveHandler(Command);
         pluginInterface.UiBuilder.Draw -= windowSystem.Draw;
         pluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
@@ -97,6 +102,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private void OnCommand(string command, string arguments) => settingsWindow.Toggle();
 
     private void OnLogout(int type, int code) => unlocks.ForgetCharacter();
+
+    private void OnUnlock(RowRef thing) => unlocks.ForgetNotUnlocked();
 
     private void OnDrawBag(AddonEvent type, AddonArgs args)
         => Update(args, isBag: true);
@@ -131,7 +138,6 @@ public sealed unsafe class Plugin : IDalamudPlugin
                 windows.Add(address, window);
             }
 
-            unlocks.Refresh();
             window.Update();
         }
         catch (Exception ex)

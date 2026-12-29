@@ -21,10 +21,6 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     // The kind of item that unlocks a phantom job in the Occult Crescent.
     private const uint SoulShardAction = 43142;
 
-    // How long to remember that something is not unlocked, in milliseconds. After using an item,
-    // its mark changes this much later at most, which is too short to notice.
-    private const long RememberFor = 100;
-
     // Windows are drawn many times a second, so remember the answers instead of asking the game
     // each time. What an item is never changes: null means that it doesn't unlock anything.
     private readonly Dictionary<uint, Item?> itemsById = [];
@@ -32,7 +28,6 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
 
     // What is unlocked stays unlocked, so this is only forgotten when the character changes.
     private readonly HashSet<uint> unlocked = [];
-    private long forgetAt;
 
     // Every item that unlocks something, by its name in the player's language, and the icons of
     // those items. Going through all items takes a moment, so it happens in the background while
@@ -62,16 +57,8 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     public bool CanBeMarked(uint iconId)
         => iconId != 0 && (!unlockItems.IsCompletedSuccessfully || unlockItems.Result.Icons.Contains(iconId));
 
-    /// <summary>Call this before updating a window. Forgets what is not unlocked if that is too old.</summary>
-    public void Refresh()
-    {
-        var now = Environment.TickCount64;
-        if (now < forgetAt)
-            return;
-
-        forgetAt = now + RememberFor;
-        states.Clear();
-    }
+    /// <summary>Call this when the character unlocked something. Asks the game again about the rest.</summary>
+    public void ForgetNotUnlocked() => states.Clear();
 
     /// <summary>For bags, where the item is known.</summary>
     /// <param name="itemId">The item in the slot, or 0 for an empty slot.</param>
@@ -107,7 +94,7 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
             state = AskGame(item);
             if (state == ItemState.Unlocked)
                 unlocked.Add(item.RowId);
-            else
+            else if (state == ItemState.NotUnlocked)
                 states.Add(item.RowId, state);
         }
 
