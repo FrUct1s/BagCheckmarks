@@ -23,7 +23,7 @@ A small **[Dalamud](https://github.com/goatcorp/Dalamud)** plugin for Final Fant
 
 | Shop, <img src="images/golden.svg" height="20" align="absmiddle" alt="golden"> | Shop, <img src="images/green.svg" height="20" align="absmiddle" alt="green"> |
 |---|---|
-| <img src="images/shop-golden.png" alt="Shop with golden check marks on cards that are already owned"> | <img src="images/shop-green.png" alt="Shop with green check marks on cards that are already owned"> |
+| <img src="images/shop-golden-small.png" alt="Shop with golden check marks on cards that are already owned"> | <img src="images/shop-green-small.png" alt="Shop with green check marks on cards that are already owned"> |
 
 ## What gets marked
 
