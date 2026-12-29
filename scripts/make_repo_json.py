@@ -1,6 +1,6 @@
 """Writes repo.json for people who added this repository's own address to Dalamud.
 
-Written by Claude, Anthropic's AI model. See README.md.
+AI declaration: Copilot. Claude (Anthropic) writes, FrUct1s plans, reviews and tests. See README.md.
 
 Run it before a version is pushed to the main branch, and commit repo.json with it: it lists
 the version in BagCheckmarks.csproj as the release. The usual address, with testing versions
