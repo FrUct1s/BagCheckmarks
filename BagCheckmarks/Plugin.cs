@@ -93,10 +93,10 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private void OnCommand(string command, string arguments) => settingsWindow.Toggle();
 
     private void OnDrawBag(AddonEvent type, AddonArgs args)
-        => Update(args, OnDrawBag, window => new BagWindow((AtkUnitBase*)window, args.AddonName, images!, unlocks, settings));
+        => Update(args, isBag: true);
 
     private void OnDrawList(AddonEvent type, AddonArgs args)
-        => Update(args, OnDrawList, window => new ListWindow((AtkUnitBase*)window, args.AddonName, images!, unlocks, settings));
+        => Update(args, isBag: false);
 
     /// <summary>Runs just before the game destroys a window. Our marks have to be gone by then.</summary>
     private void OnClose(AddonEvent type, AddonArgs args)
@@ -106,18 +106,26 @@ public sealed unsafe class Plugin : IDalamudPlugin
     }
 
     /// <summary>Updates the marks in a window, and adds them first if the window is new.</summary>
-    private void Update(AddonArgs args, IAddonLifecycle.AddonEventDelegate listener, Func<nint, MarkedWindow> addMarks)
+    private void Update(AddonArgs args, bool isBag)
     {
         try
         {
-            images ??= new MarkImages(dataManager, textures);
+            // The game keeps some windows, such as the inventory, while they are closed.
+            var address = args.Addon.Address;
+            var gameWindow = (AtkUnitBase*)address;
+            if (!gameWindow->IsVisible)
+                return;
 
-            if (!windows.TryGetValue(args.Addon.Address, out var window))
+            if (!windows.TryGetValue(address, out var window))
             {
-                window = addMarks(args.Addon.Address);
-                windows.Add(args.Addon.Address, window);
+                images ??= new MarkImages(dataManager, textures);
+                window = isBag
+                    ? new BagWindow(gameWindow, args.AddonName, images, unlocks, settings)
+                    : new ListWindow(gameWindow, args.AddonName, images, unlocks, settings);
+                windows.Add(address, window);
             }
 
+            unlocks.Refresh();
             window.Update();
         }
         catch (Exception ex)
@@ -125,7 +133,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             // Most likely a game patch changed something. Stop instead of failing on every frame.
             // Bags and lists are separate, so the other one keeps working.
             log.Error(ex, "Could not update {Window}. The marks there stop until the plugin is reloaded.", args.AddonName);
-            addonLifecycle.UnregisterListener(listener);
+            addonLifecycle.UnregisterListener(isBag ? OnDrawBag : OnDrawList);
         }
     }
 

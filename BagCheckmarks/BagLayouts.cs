@@ -1,5 +1,6 @@
 // Written by Claude, Anthropic's AI model. See README.md.
 
+using System;
 using System.Linq;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -62,12 +63,12 @@ internal static unsafe class BagLayouts
         switch (name)
         {
             case "InventoryGrid":
-                var inventory = (AddonInventory*)Find("Inventory");
+                var inventory = (AddonInventory*)Find("Inventory"u8);
                 return inventory == null ? null : Sorted(order->InventorySorter, inventory->TabIndex);
 
             case "InventoryGrid0" or "InventoryGrid1":
                 // Each tab of the large layout shows two pages: 1 and 2, or 3 and 4.
-                var large = (AddonInventoryLarge*)Find("InventoryLarge");
+                var large = (AddonInventoryLarge*)Find("InventoryLarge"u8);
                 return large == null ? null : Sorted(order->InventorySorter, (large->TabIndex * 2) + Digit(name));
 
             case "InventoryGrid0E" or "InventoryGrid1E" or "InventoryGrid2E" or "InventoryGrid3E":
@@ -79,7 +80,7 @@ internal static unsafe class BagLayouts
                 return Sorted(premium ? order->PremiumSaddleBagSorter : order->SaddleBagSorter, 0);
 
             case "RetainerGrid":
-                var retainer = (AddonInventoryRetainer*)Find("InventoryRetainer");
+                var retainer = (AddonInventoryRetainer*)Find("InventoryRetainer"u8);
                 return retainer == null ? null : Sorted(order->GetActiveRetainerSorter(), retainer->TabIndex);
 
             case "FreeCompanyChest":
@@ -102,10 +103,10 @@ internal static unsafe class BagLayouts
     private static VisiblePage? Sorted(ItemOrderModuleSorter* sorter, int page)
         => sorter == null ? null : new VisiblePage(sorter, sorter->InventoryType, page * PageSize);
 
-    private static AtkUnitBase* Find(string name) => RaptureAtkUnitManager.Instance()->GetAddonByName(name);
+    private static AtkUnitBase* Find(ReadOnlySpan<byte> name) => RaptureAtkUnitManager.Instance()->GetAddonByName(name);
 
     // The page number in names such as "InventoryGrid2E".
-    private static int Digit(string name) => name.First(char.IsAsciiDigit) - '0';
+    private static int Digit(string name) => name[name.AsSpan().IndexOfAnyInRange('0', '9')] - '0';
 
     private static uint[] Ids(int first, int count) => [.. Enumerable.Range(first, count).Select(id => (uint)id)];
 }
@@ -114,9 +115,14 @@ internal static unsafe class BagLayouts
 /// <param name="sorter">The bag's sort order, or null if the bag has none.</param>
 /// <param name="container">The bag, or its first page if it has a sort order.</param>
 /// <param name="firstSlot">Position of the page's first slot within the sorted bag.</param>
-internal readonly unsafe struct VisiblePage(ItemOrderModuleSorter* sorter, InventoryType container, int firstSlot)
+internal unsafe struct VisiblePage(ItemOrderModuleSorter* sorter, InventoryType container, int firstSlot)
 {
     private readonly ItemOrderModuleSorter* sorter = sorter;
+
+    // The bag of the last slot. Neighboring slots are mostly in the same one, so this saves
+    // searching for it again.
+    private InventoryType lastBag;
+    private InventoryContainer* lastItems;
 
     /// <summary>The id of the item shown in a slot, or 0 if the slot is empty or not loaded.</summary>
     public uint GetItemId(int slot)
@@ -139,7 +145,13 @@ internal readonly unsafe struct VisiblePage(ItemOrderModuleSorter* sorter, Inven
             slot = entry->Slot;
         }
 
-        var items = InventoryManager.Instance()->GetInventoryContainer(bag);
+        if (lastItems == null || lastBag != bag)
+        {
+            lastBag = bag;
+            lastItems = InventoryManager.Instance()->GetInventoryContainer(bag);
+        }
+
+        var items = lastItems;
         if (items == null || !items->IsLoaded || slot >= items->Size)
             return 0;
 

@@ -15,5 +15,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": false,
-  "Changelog": "In bags, the glowing border is now behind the item count and has a thin, faint line at the bottom, so the number is easy to read. New pictures of all colors in the plugin installer."
+  "Changelog": "Needs less processing power: the plugin now remembers what it found out about your items instead of checking everything again for every frame, and does nothing for closed windows and unused rows."
 }

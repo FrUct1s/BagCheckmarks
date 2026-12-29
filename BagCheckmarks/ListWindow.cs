@@ -48,6 +48,9 @@ internal sealed unsafe class ListWindow : MarkedWindow
     // The rows that have a check mark. The key is the row's address in memory.
     private readonly Dictionary<nint, Row> rows = [];
 
+    // The result of FindRows, kept so that it doesn't need new memory for every frame.
+    private readonly List<nint> found = [];
+
     public ListWindow(AtkUnitBase* window, string name, MarkImages images, Unlocks unlocks, Settings settings)
         : base(window)
     {
@@ -59,12 +62,21 @@ internal sealed unsafe class ListWindow : MarkedWindow
 
     public override void Update()
     {
+        // Switched off in the settings, and no marks left to hide.
+        if (!IsWanted && rows.Count == 0)
+            return;
+
         if (!unlocks.KnowsNames)
             return;
 
         foreach (var pointer in FindRows())
         {
             var component = (AtkComponentBase*)pointer;
+
+            // A list keeps spare rows. Nobody sees those, so leave them until they are used.
+            if (component->OwnerNode == null || !((AtkResNode*)component->OwnerNode)->IsVisible())
+                continue;
+
             var row = GetRow(component) ?? AddMark(component);
             if (row == null)
                 continue;
@@ -106,7 +118,7 @@ internal sealed unsafe class ListWindow : MarkedWindow
     /// <summary>All rows of all lists in the window, also those that are hidden right now.</summary>
     private List<nint> FindRows()
     {
-        var found = new List<nint>();
+        found.Clear();
 
         foreach (var node in window->UldManager.Nodes)
         {
@@ -175,7 +187,7 @@ internal sealed unsafe class ListWindow : MarkedWindow
             row.TextHash = textHash;
         }
 
-        // Always ask again whether they are unlocked, so that it's right after using an item.
+        // Whether they are unlocked can change while the window is open, so don't remember that here.
         return unlocks.GetState(row.Items);
     }
 

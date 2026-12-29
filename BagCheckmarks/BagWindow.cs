@@ -53,8 +53,10 @@ internal sealed unsafe class BagWindow : MarkedWindow
 
     public override void Update()
     {
-        // Which part of which bag this window shows right now. Null if it can't be determined.
-        var page = BagLayouts.GetVisiblePage(window, name);
+        // Which part of which bag this window shows right now, if that can be determined.
+        var visiblePage = BagLayouts.GetVisiblePage(window, name);
+        var hasPage = visiblePage.HasValue;
+        var page = visiblePage.GetValueOrDefault();
 
         foreach (var slot in slots)
         {
@@ -65,7 +67,8 @@ internal sealed unsafe class BagWindow : MarkedWindow
             // The icon is hidden if the slot is empty or its item is being dragged.
             var iconId = iconNode->IsVisible() ? icon->IconId : 0;
 
-            var state = page is { } p ? unlocks.GetState(p.GetItemId(slot.Number), iconId) : ItemState.Other;
+            // Only look up the item if there is one to see.
+            var state = hasPage && iconId != 0 ? unlocks.GetState(page.GetItemId(slot.Number), iconId) : ItemState.Other;
 
             if (state == ItemState.Unlocked)
                 slot.CheckMark.ShowCheckMarkTopRight(
