@@ -108,7 +108,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
     }
 
     /// <summary>The one color a symbol has after so many steps.</summary>
-    private static uint[] Move(uint[] colors, int step) => [colors[step % colors.Length]];
+    private static TextColor[] Move(TextColor[] colors, int step) => [colors[step % colors.Length]];
 
     private SeString GetTooltip()
     {
@@ -120,7 +120,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
         text.Append("Left click: next color, right click: settings");
         return SeString.Parse(text.ToArray());
 
-        void AppendLine(string name, string value, uint[] colors)
+        void AppendLine(string name, string value, TextColor[] colors)
             => text.Append(name).AppendColored(value, colors).AppendNewLine();
     }
 

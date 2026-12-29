@@ -3,6 +3,12 @@ using Lumina.Text;
 
 namespace BagCheckmarks;
 
+/// <summary>
+/// A text color. Exact is alpha, red, green, blue, the game shows this one. GameColor is the closest row in the game's
+/// own color table (UIColor), for plugins like Umbra that draw the server info bar themselves and only know those.
+/// </summary>
+internal readonly record struct TextColor(uint Exact, uint GameColor);
+
 /// <summary>Colored text for the chat and the server info bar. One character can only have one color.</summary>
 internal static class ColoredText
 {
@@ -11,13 +17,17 @@ internal static class ColoredText
     public const string BoxedShop = "\uE083\uE078\uE07F\uE080";
     public const string BoxedMarketBoard = "\uE07D\uE072";
 
-    // Alpha, red, green, blue.
-    public static readonly uint[] Golden = [0xFFFFC240];
-    public static readonly uint[] Green = [0xFF66F259];
-    public static readonly uint[] Gray = [0xFF909090];
-    public static readonly uint[] Rainbow = [0xFFFF6B6B, 0xFFFFA94D, 0xFFFFE066, 0xFF69DB7C, 0xFF4DD0E1, 0xFF74A9FF, 0xFFD08CFF];
+    // The game colors are rows that look the same in every UI theme.
+    public static readonly TextColor[] Golden = [new(0xFFFFC240, 71)];
+    public static readonly TextColor[] Green = [new(0xFF66F259, 570)];
+    public static readonly TextColor[] Gray = [new(0xFF909090, 758)];
+    public static readonly TextColor[] Rainbow =
+    [
+        new(0xFFFF6B6B, 544), new(0xFFFFA94D, 706), new(0xFFFFE066, 710), new(0xFF69DB7C, 570),
+        new(0xFF4DD0E1, 754), new(0xFF74A9FF, 764), new(0xFFD08CFF, 522),
+    ];
 
-    public static uint[] Get(MarkColor color) => color switch
+    public static TextColor[] Get(MarkColor color) => color switch
     {
         MarkColor.Golden => Golden,
         MarkColor.Green => Green,
@@ -25,13 +35,17 @@ internal static class ColoredText
     };
 
     /// <summary>The colors of something that can be switched off. Gray means off.</summary>
-    public static uint[] Get(bool isOn, MarkColor color) => isOn ? Get(color) : Gray;
+    public static TextColor[] Get(bool isOn, MarkColor color) => isOn ? Get(color) : Gray;
 
     /// <summary>Adds text and spreads the colors evenly over its characters.</summary>
-    public static SeStringBuilder AppendColored(this SeStringBuilder message, string text, uint[] colors)
+    public static SeStringBuilder AppendColored(this SeStringBuilder message, string text, TextColor[] colors)
     {
         for (var i = 0; i < text.Length; i++)
-            message.PushColorBgra(colors[i * colors.Length / text.Length]).Append(text[i].ToString()).PopColor();
+        {
+            // The exact color is inside the game color, so it wins wherever it is supported.
+            var color = colors[i * colors.Length / text.Length];
+            message.PushColorType(color.GameColor).PushColorBgra(color.Exact).Append(text[i].ToString()).PopColor().PopColorType();
+        }
 
         return message;
     }
