@@ -11,6 +11,7 @@ using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Excel;
+using Lumina.Text;
 
 namespace BagCheckmarks;
 
@@ -21,6 +22,8 @@ namespace BagCheckmarks;
 public sealed unsafe class Plugin : IDalamudPlugin
 {
     private const string Command = "/bagcheckmarks";
+    private const string ShortCommand = "/bagc";
+    private const string CommandHelp = "border [on, off or a color], check [a color], shops [on or off], market [on or off]. Colors: golden, green, rainbow.";
 
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly IAddonLifecycle addonLifecycle;
@@ -30,6 +33,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly IPluginLog log;
     private readonly IDataManager dataManager;
     private readonly ITextureProvider textures;
+    private readonly IChatGui chat;
     private readonly IUnlockState unlockState;
 
     private readonly Settings settings;
@@ -53,6 +57,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         IFramework framework,
         IPluginLog log,
         ITextureProvider textures,
+        IChatGui chat,
         IUnlockState unlockState)
     {
         this.pluginInterface = pluginInterface;
@@ -63,6 +68,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         this.log = log;
         this.dataManager = dataManager;
         this.textures = textures;
+        this.chat = chat;
         this.unlockState = unlockState;
 
         settings = pluginInterface.GetPluginConfig() as Settings ?? new Settings();
@@ -73,7 +79,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.Draw += windowSystem.Draw;
         pluginInterface.UiBuilder.OpenConfigUi += settingsWindow.Toggle;
         pluginInterface.UiBuilder.OpenMainUi += settingsWindow.Toggle;
-        commands.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = "Open the BagCheckmarks settings." });
+        commands.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}", });
+        commands.AddHandler(ShortCommand, new CommandInfo(OnCommand) { HelpMessage = "Short for /bagcheckmarks." });
 
         clientState.Logout += OnLogout;
         unlockState.Unlock += OnUnlock;
@@ -91,6 +98,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         clientState.Logout -= OnLogout;
         unlockState.Unlock -= OnUnlock;
         commands.RemoveHandler(Command);
+        commands.RemoveHandler(ShortCommand);
         pluginInterface.UiBuilder.Draw -= windowSystem.Draw;
         pluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
         pluginInterface.UiBuilder.OpenMainUi -= settingsWindow.Toggle;
@@ -99,7 +107,88 @@ public sealed unsafe class Plugin : IDalamudPlugin
         framework.RunOnFrameworkThread(RemoveEverything).Wait();
     }
 
-    private void OnCommand(string command, string arguments) => settingsWindow.Toggle();
+    /// <summary>Opens the settings, or changes one of them, for example with "border green".</summary>
+    private void OnCommand(string command, string arguments)
+    {
+        var words = arguments.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        switch (words)
+        {
+            case []:
+                settingsWindow.Toggle();
+                return;
+
+            case ["check", var name] when ToColor(name) is { } color:
+                settings.Color = color;
+                break;
+
+            // Choosing a color for the border also turns it on.
+            case ["border", var name] when ToColor(name) is { } color:
+                settings.GlowColor = color;
+                settings.ShowGlow = true;
+                break;
+
+            case ["border", .. var rest] when ToOnOff(rest, settings.ShowGlow) is { } on:
+                settings.ShowGlow = on;
+                break;
+
+            case ["shops", .. var rest] when ToOnOff(rest, settings.ShowInShops) is { } on:
+                settings.ShowInShops = on;
+                break;
+
+            case ["market", .. var rest] when ToOnOff(rest, settings.ShowOnMarketBoard) is { } on:
+                settings.ShowOnMarketBoard = on;
+                break;
+
+            default:
+                chat.Print($"I don't know \"{arguments}\". You can use: {CommandHelp}", "BagCheckmarks");
+                return;
+        }
+
+        pluginInterface.SavePluginConfig(settings);
+
+        var shops = settings.ShowInShops ? "on" : "off";
+        var market = settings.ShowOnMarketBoard ? "on" : "off";
+        var message = new SeStringBuilder();
+        message.Append("Check mark: ");
+        AppendName(message, settings.Color);
+        message.Append(", border: ");
+        if (settings.ShowGlow)
+            AppendName(message, settings.GlowColor);
+        else
+            message.Append("off");
+        message.Append($", shops: {shops}, market board: {market}");
+        chat.Print(message.ToArray(), "BagCheckmarks");
+    }
+    
+    /// <summary>Adds the name of a color to a chat message, written in that color.</summary>
+    private static void AppendName(SeStringBuilder message, MarkColor color)
+    {
+        // Alpha, red, green, blue. The rainbow has one color for each of its seven letters.
+        uint[] colors = color switch
+        {
+            MarkColor.Golden => [0xFFFFC240],
+            MarkColor.Green => [0xFF66F259],
+            _ => [0xFFFF6B6B, 0xFFFFA94D, 0xFFFFE066, 0xFF69DB7C, 0xFF4DD0E1, 0xFF74A9FF, 0xFFD08CFF],
+        };
+
+        var name = color.ToString();
+        for (var i = 0; i < name.Length; i++)
+            message.PushColorBgra(colors[i % colors.Length]).Append(name.Substring(i, 1)).PopColor();
+    }
+
+    /// <summary>The color with this name, or null if there is none.</summary>
+    private static MarkColor? ToColor(string name)
+        => Enum.TryParse<MarkColor>(name, ignoreCase: true, out var color) && Enum.IsDefined(color) ? color : null;
+
+    /// <summary>What "on" or "off" means. Without a word, the opposite of now. Null for anything else.</summary>
+    private static bool? ToOnOff(string[] words, bool now) => words switch
+    {
+        [] => !now,
+        ["on"] => true,
+        ["off"] => false,
+        _ => null,
+    };
 
     private void OnLogout(int type, int code) => unlocks.ForgetCharacter();
 

@@ -42,7 +42,7 @@ Items that unlock something once: **minions**, **mounts**, **emotes**, **orchest
 
 ## Settings
 
-Type `/bagcheckmarks`, or press the gear in the plugin installer.
+Type `/bagcheckmarks` (`/bagc`), or press the gear in the plugin installer.
 
 - **Check mark:** <img src="images/golden.svg" height="20" align="absmiddle" alt="golden"> as in item tooltips (default), <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow">
 - **Glowing border:** on (default) or off, in <img src="images/golden.svg" height="20" align="absmiddle" alt="golden">, <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow"> (default)

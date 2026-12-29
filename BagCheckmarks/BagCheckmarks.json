@@ -13,5 +13,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": true,
-  "Changelog": "Needs less processing power. Use Dalamud's unlock event instead of a timer."
+  "Changelog": "Added /bagc command and settings"
 }
