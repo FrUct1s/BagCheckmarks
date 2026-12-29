@@ -5,7 +5,7 @@
 # - to the main branch: publishes it for everyone. If that version was a testing version
 #   before, exactly that tested build becomes the release. Nothing is built again.
 #
-# The plugin list in FrUct1s/Plugins finds new versions by itself, within about an hour.
+# Then it starts the update of the plugin list in FrUct1s/Plugins, so the version shows up there.
 # Before a push to main, run scripts/make_repo_json.py and commit repo.json with it.
 name: Release
 
@@ -85,3 +85,13 @@ jobs:
         env:
           TAG: ${{ steps.plan.outputs.tag }}
         run: gh release edit "$TAG" --prerelease=false --latest --notes-file notes.md
+
+      # The token may only start workflows in FrUct1s/Plugins. The one of this run can't do that.
+      # If it fails, the version is published anyway, so this is only a warning.
+      - name: Update the plugin list
+        if: steps.plan.outputs.action != 'nothing' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.PLUGINS_TOKEN }}
+        run: |
+          gh api -X POST repos/FrUct1s/Plugins/actions/workflows/update.yml/dispatches -f ref=main \
+            || echo "::warning::Couldn't start the update of the plugin list. Has PLUGINS_TOKEN expired? Start it by hand: https://github.com/FrUct1s/Plugins/actions/workflows/update.yml"
