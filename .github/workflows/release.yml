@@ -7,20 +7,20 @@
 # - to the main branch: publishes it for everyone. If that version was a testing version
 #   before, exactly that tested build becomes the release. Nothing is built again.
 #
-# Then it updates repo.json on the main branch, which the plugin installer reads.
+# The plugin list in FrUct1s/Plugins finds new versions by itself, within about an hour.
+# Before a push to main, run scripts/make_repo_json.py and commit repo.json with it.
 name: Release
 
 on:
   push:
     branches: [main, testing]
-    paths: ["BagCheckmarks/BagCheckmarks.csproj"]
+    paths: ["BagCheckmarks/BagCheckmarks.csproj", repo.json]
   workflow_dispatch:
 
 permissions:
-  contents: write # create the release and commit repo.json
+  contents: write # create the release
 
-# One at a time, so two runs never write repo.json together.
-concurrency: repo-json
+concurrency: release
 
 jobs:
   release:
@@ -49,6 +49,13 @@ jobs:
             action=promote
           else
             action=nothing
+          fi
+
+          # People with this repository's own address read repo.json from the main branch.
+          if [ "$GITHUB_REF_NAME" = main ] && [ "$action" != nothing ] \
+            && [ "v$(jq -r '.[0].AssemblyVersion' repo.json)" != "$tag" ]; then
+            echo "::error::repo.json is not for $tag yet. Run scripts/make_repo_json.py and push it."
+            exit 1
           fi
 
           echo "$tag: $action"
@@ -80,20 +87,3 @@ jobs:
         env:
           TAG: ${{ steps.plan.outputs.tag }}
         run: gh release edit "$TAG" --prerelease=false --latest --notes-file notes.md
-
-      - uses: actions/checkout@v4
-        if: steps.plan.outputs.action != 'nothing'
-        with:
-          ref: main
-          path: main
-
-      - name: Update repo.json
-        if: steps.plan.outputs.action != 'nothing'
-        working-directory: main
-        run: |
-          python3 scripts/make_repo_json.py
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add repo.json
-          git diff --cached --quiet || git commit -m "Update repo.json for ${{ steps.plan.outputs.tag }}"
-          git push
