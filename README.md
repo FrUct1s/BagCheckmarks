@@ -8,6 +8,7 @@
   <img src="https://img.shields.io/badge/game-Final_Fantasy_XIV-1f6feb" alt="game: Final Fantasy XIV">
   <img src="https://img.shields.io/badge/plugin_for-Dalamud-d73a49" alt="plugin for: Dalamud">
   <a href="https://github.com/FrUct1s/BagCheckmarks/releases"><img src="https://img.shields.io/github/downloads/FrUct1s/BagCheckmarks/total?label=downloads&color=2ea44f" alt="Number of downloads"></a>
+  <a href="https://discord.com/users/73709835916414976"><img src="https://img.shields.io/badge/Discord-fruct1s-5865F2?logo=discord&logoColor=white" alt="Discord: fruct1s"></a>
 </p>
 
 <p align="center"><img src="images/rainbow-line.svg" width="100%" height="4" alt=""></p>
