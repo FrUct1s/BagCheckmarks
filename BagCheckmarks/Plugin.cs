@@ -1,5 +1,4 @@
 // BagCheckmarks
-// AI declaration: Copilot. Claude (Anthropic) writes the code, FrUct1s plans, reviews, tests and improves it.
 // It only reads game data and draws on top of item icons. It never uses, moves, buys or changes an item.
 
 using System;

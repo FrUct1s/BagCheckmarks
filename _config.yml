@@ -1,4 +1,3 @@
-# AI declaration: Copilot. Claude (Anthropic) writes, FrUct1s plans, reviews and tests. See README.md.
 # Settings for https://fruct1s.github.io/BagCheckmarks/, which GitHub builds from README.md.
 title: BagCheckmarks, a Dalamud plugin for Final Fantasy XIV
 description: FFXIV plugin that marks minions, mounts, emotes, cards and other items in your bags, shops and on the market board. A check mark if you have them, a glowing border if you don't.

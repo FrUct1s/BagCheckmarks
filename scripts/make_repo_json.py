@@ -1,7 +1,5 @@
 """Writes repo.json for people who added this repository's own address to Dalamud.
 
-AI declaration: Copilot. Claude (Anthropic) writes, FrUct1s plans, reviews and tests. See README.md.
-
 Run it before a version is pushed to the main branch, and commit repo.json with it: it lists
 the version in BagCheckmarks.csproj as the release. The usual address, with testing versions
 and current download counts, is https://fruct1s.github.io/Plugins/repo.json.
