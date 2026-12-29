@@ -1,4 +1,4 @@
-using System;
+using System.Numerics;
 using Lumina.Text;
 
 namespace BagCheckmarks;
@@ -7,7 +7,11 @@ namespace BagCheckmarks;
 /// A text color. Exact is alpha, red, green, blue, the game shows this one. GameColor is the closest row in the game's
 /// own color table (UIColor), for plugins like Umbra that draw the server info bar themselves and only know those.
 /// </summary>
-internal readonly record struct TextColor(uint Exact, uint GameColor);
+internal readonly record struct TextColor(uint Exact, uint GameColor)
+{
+    /// <summary>The exact color as red, green, blue and alpha from 0 to 1, for our own windows.</summary>
+    public Vector4 ToVector() => new Vector4((Exact >> 16) & 255, (Exact >> 8) & 255, Exact & 255, Exact >> 24) / 255;
+}
 
 /// <summary>Colored text for the chat and the server info bar. One character can only have one color.</summary>
 internal static class ColoredText
@@ -58,18 +62,28 @@ internal static class ColoredText
     }
 
     /// <summary>
-    /// Adds what can be typed after a command: ([on] | [off]), and with colors also each color name in its own color.
+    /// Adds what can be typed after a command, for example ([on] | [off]).
     /// Brackets and lines get no color, so they look like normal chat text.
     /// </summary>
-    public static SeStringBuilder AppendOptions(this SeStringBuilder message, bool withColors)
+    public static SeStringBuilder AppendOptions(this SeStringBuilder message, CommandOption[] options)
     {
-        message.Append("([").AppendColored("on", Red).Append("] | [").AppendColored("off", Gray).Append("]");
-        if (withColors)
-        {
-            foreach (var color in Enum.GetValues<MarkColor>())
-                message.Append(" | [").AppendColored(color.ToString().ToLowerInvariant(), Get(color)).Append("]");
-        }
+        message.Append("(");
+        for (var i = 0; i < options.Length; i++)
+            message.Append(i == 0 ? "[" : " | [").AppendColored(options[i].Name, options[i].TextColors).Append("]");
 
         return message.Append(")");
+    }
+
+    /// <summary>Adds one line for each setting, with its symbol and state in the current color.</summary>
+    public static SeStringBuilder AppendStates(this SeStringBuilder message, Settings settings)
+    {
+        AppendLine("✓", "Check mark", settings.ShowCheckMark ? settings.Color.ToString() : "Off", Get(settings.ShowCheckMark, settings.Color));
+        AppendLine("□", "Border", settings.ShowGlow ? settings.GlowColor.ToString() : "Off", Get(settings.ShowGlow, settings.GlowColor));
+        AppendLine(BoxedShop, "Shops", settings.ShowInShops ? "On" : "Off", Get(settings.ShowInShops));
+        AppendLine(BoxedMarketBoard, "Market board", settings.ShowOnMarketBoard ? "On" : "Off", Get(settings.ShowOnMarketBoard));
+        return message;
+
+        void AppendLine(string symbol, string name, string state, TextColor[] colors)
+            => message.AppendColored(symbol, colors).Append($" {name}: ").AppendColored(state, colors).AppendNewLine();
     }
 }

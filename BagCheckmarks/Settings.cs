@@ -56,21 +56,28 @@ internal sealed class SettingsWindow : Window
 
     public override void Draw()
     {
+        // Everything in a group counts as one item, so the help appears on the checkbox and on its colors.
+        ImGui.BeginGroup();
         var showCheckMark = settings.ShowCheckMark;
         if (ImGui.Checkbox("Check mark on items you already have", ref showCheckMark))
             Change(() => settings.ShowCheckMark = showCheckMark);
 
         if (showCheckMark && ChooseColor("check mark", settings.Color) is { } color)
             Change(() => settings.Color = color);
+        ImGui.EndGroup();
+        ShowCommandsOnHover("check", "c", ChatCommands.OnOffAndColors);
 
         ImGui.Separator();
 
+        ImGui.BeginGroup();
         var showGlow = settings.ShowGlow;
         if (ImGui.Checkbox("Glowing border around items you don't have yet", ref showGlow))
             Change(() => settings.ShowGlow = showGlow);
 
         if (showGlow && ChooseColor("glow", settings.GlowColor) is { } glowColor)
             Change(() => settings.GlowColor = glowColor);
+        ImGui.EndGroup();
+        ShowCommandsOnHover("border", "b", ChatCommands.OnOffAndColors);
 
         ImGui.Separator();
         ImGui.Text("Besides your bags, also show them");
@@ -78,10 +85,12 @@ internal sealed class SettingsWindow : Window
         var showInShops = settings.ShowInShops;
         if (ImGui.Checkbox("in shops", ref showInShops))
             Change(() => settings.ShowInShops = showInShops);
+        ShowCommandsOnHover("shops", "s", ChatCommands.OnOff);
 
         var showOnMarketBoard = settings.ShowOnMarketBoard;
         if (ImGui.Checkbox("on the market board (border only, the game has its own check marks)", ref showOnMarketBoard))
             Change(() => settings.ShowOnMarketBoard = showOnMarketBoard);
+        ShowCommandsOnHover("market", "m", ChatCommands.OnOff);
 
         ImGui.Separator();
 
@@ -107,6 +116,47 @@ internal sealed class SettingsWindow : Window
         }
 
         return clicked;
+    }
+
+    /// <summary>Shows the chat commands of a setting while the mouse is on the item that was drawn last.</summary>
+    private static void ShowCommandsOnHover(string name, string shortName, CommandOption[] options)
+    {
+        if (!ImGui.IsItemHovered())
+            return;
+
+        // The second column starts after the longest command, whatever the font size is.
+        var column = ImGui.CalcTextSize($"{ChatCommands.Name} {name} rainbow").X + (ImGui.GetFontSize() * 2);
+
+        ImGui.BeginTooltip();
+        ImGui.Text("Chat commands");
+        ImGui.SameLine(column);
+        ImGui.Text("Short");
+        ImGui.Separator();
+
+        foreach (var option in options)
+        {
+            DrawCommand($"{ChatCommands.Name} {name} ", option.Name, option.TextColors);
+            ImGui.SameLine(column);
+            DrawCommand($"{ChatCommands.Name} {shortName} ", option.ShortName, option.TextColors);
+        }
+
+        ImGui.Text($"{ChatCommands.Name} {name}");
+        ImGui.SameLine(column);
+        ImGui.Text($"{ChatCommands.Name} {shortName}");
+        ImGui.SameLine();
+        ImGui.Text("(switches on or off)");
+        ImGui.EndTooltip();
+    }
+
+    /// <summary>One command. The last word has its color, which changes per character for the rainbow.</summary>
+    private static void DrawCommand(string start, string word, TextColor[] colors)
+    {
+        ImGui.Text(start);
+        for (var i = 0; i < word.Length; i++)
+        {
+            ImGui.SameLine(0, 0);
+            ImGui.TextColored(colors[i * colors.Length / word.Length].ToVector(), word[i].ToString());
+        }
     }
 
     // Changes apply right away, because the plugin reads the settings whenever a window is drawn.

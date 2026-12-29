@@ -13,5 +13,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": true,
-  "Changelog": "Added optional Server Info Bar entry (left click: next color, right click: settings) and a checkbox to turn the check mark on or off. New colored chat messages for /bagc and for clicks on the entry, click them to open the settings."
+  "Changelog": "Added an optional Server Info Bar entry (left click: next color, right click: settings), a checkbox for the check mark, /bagc status and short commands such as /bagc b g. Hover over a setting to see its commands. New colored chat messages, click [BAGC] to open the settings."
 }

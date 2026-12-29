@@ -49,6 +49,7 @@ Type `/bagcheckmarks` (`/bagc`), or press the gear in the plugin installer.
 - **Glowing border:** on (default) or off, in <img src="images/golden.svg" height="20" align="absmiddle" alt="golden">, <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow"> (default)
 - **Shops** and **market board:** on (default) or off
 - **Server Info Bar:** on or off (default). Shows ✓ □ in your colors. Left click for the next color, right click for the settings.
+- **Chat commands:** hover over a setting to see its commands, for example `/bagc border green` or short `/bagc b g`. `/bagc status` shows all settings.
 
 ## Install
 

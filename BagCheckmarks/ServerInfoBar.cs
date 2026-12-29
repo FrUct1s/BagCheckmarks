@@ -114,18 +114,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
     private static TextColor[] Move(TextColor[] colors, int step) => [colors[step % colors.Length]];
 
     private SeString GetTooltip()
-    {
-        var text = new SeStringBuilder();
-        AppendLine("✓ Check mark: ", settings.ShowCheckMark ? settings.Color.ToString() : "off", ColoredText.Get(settings.ShowCheckMark, settings.Color));
-        AppendLine("□ Border: ", settings.ShowGlow ? settings.GlowColor.ToString() : "off", ColoredText.Get(settings.ShowGlow, settings.GlowColor));
-        AppendLine("Shops: ", settings.ShowInShops ? "on" : "off", ColoredText.Get(settings.ShowInShops));
-        AppendLine("Market board: ", settings.ShowOnMarketBoard ? "on" : "off", ColoredText.Get(settings.ShowOnMarketBoard));
-        text.Append("Left click: next color, right click: settings");
-        return SeString.Parse(text.ToArray());
-
-        void AppendLine(string name, string value, TextColor[] colors)
-            => text.Append(name).AppendColored(value, colors).AppendNewLine();
-    }
+        => SeString.Parse(new SeStringBuilder().AppendStates(settings).Append("Left click: next color, right click: settings").ToArray());
 
     private void OnClick(DtrInteractionEvent click)
     {

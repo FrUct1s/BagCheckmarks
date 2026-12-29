@@ -24,9 +24,7 @@ namespace BagCheckmarks;
 /// </summary>
 public sealed unsafe class Plugin : IDalamudPlugin
 {
-    private const string Command = "/bagcheckmarks";
-    private const string ShortCommand = "/bagc";
-    private const string CommandHelp = "border [on, off or a color], check [on, off or a color], shops [on or off], market [on or off]. Colors: golden, green, rainbow.";
+    private const string CommandHelp = "check [on, off or a color], border [on, off or a color], shops [on or off], market [on or off], status. Colors: golden, green, rainbow.";
 
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly IAddonLifecycle addonLifecycle;
@@ -86,8 +84,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.Draw += windowSystem.Draw;
         pluginInterface.UiBuilder.OpenConfigUi += settingsWindow.Toggle;
         pluginInterface.UiBuilder.OpenMainUi += settingsWindow.Toggle;
-        commands.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}", });
-        commands.AddHandler(ShortCommand, new CommandInfo(OnCommand) { HelpMessage = "Short for /bagcheckmarks." });
+        commands.AddHandler(ChatCommands.LongName, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}", });
+        commands.AddHandler(ChatCommands.Name, new CommandInfo(OnCommand) { HelpMessage = "Short for /bagcheckmarks. The settings window shows even shorter commands when you hover over a setting." });
         settingsLink = chat.AddChatLinkHandler(0, (_, _) => OpenSettings());
         serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings, PrintState);
 
@@ -107,8 +105,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
         addonLifecycle.UnregisterListener(OnDrawBag, OnDrawList, OnClose);
         clientState.Logout -= OnLogout;
         unlockState.Unlock -= OnUnlock;
-        commands.RemoveHandler(Command);
-        commands.RemoveHandler(ShortCommand);
+        commands.RemoveHandler(ChatCommands.LongName);
+        commands.RemoveHandler(ChatCommands.Name);
         chat.RemoveChatLinkHandler();
         serverInfoBar.Dispose();
         pluginInterface.UiBuilder.Draw -= windowSystem.Draw;
@@ -130,31 +128,28 @@ public sealed unsafe class Plugin : IDalamudPlugin
                 settingsWindow.Toggle();
                 return;
 
-            // Choosing a color also turns the check mark or the border on.
-            case ["check", var name] when ToColor(name) is { } color:
-                settings.Color = color;
-                settings.ShowCheckMark = true;
+            case ["status" or "st"]:
+                PrintStatus();
+                return;
+
+            case ["check" or "c", .. var rest] when ChatCommands.Choose(rest, ChatCommands.OnOffAndColors, settings.ShowCheckMark, settings.Color) is { } check:
+                (settings.ShowCheckMark, settings.Color) = check;
+                PrintState("✓", settings.ShowCheckMark, settings.Color);
                 break;
 
-            case ["check", .. var rest] when ToOnOff(rest, settings.ShowCheckMark) is { } on:
-                settings.ShowCheckMark = on;
+            case ["border" or "b", .. var rest] when ChatCommands.Choose(rest, ChatCommands.OnOffAndColors, settings.ShowGlow, settings.GlowColor) is { } border:
+                (settings.ShowGlow, settings.GlowColor) = border;
+                PrintState("□", settings.ShowGlow, settings.GlowColor);
                 break;
 
-            case ["border", var name] when ToColor(name) is { } color:
-                settings.GlowColor = color;
-                settings.ShowGlow = true;
+            case ["shops" or "s", .. var rest] when ChatCommands.Choose(rest, ChatCommands.OnOff, settings.ShowInShops) is { } shops:
+                settings.ShowInShops = shops.IsOn;
+                PrintState(ColoredText.BoxedShop, settings.ShowInShops);
                 break;
 
-            case ["border", .. var rest] when ToOnOff(rest, settings.ShowGlow) is { } on:
-                settings.ShowGlow = on;
-                break;
-
-            case ["shops", .. var rest] when ToOnOff(rest, settings.ShowInShops) is { } on:
-                settings.ShowInShops = on;
-                break;
-
-            case ["market", .. var rest] when ToOnOff(rest, settings.ShowOnMarketBoard) is { } on:
-                settings.ShowOnMarketBoard = on;
+            case ["market" or "m", .. var rest] when ChatCommands.Choose(rest, ChatCommands.OnOff, settings.ShowOnMarketBoard) is { } market:
+                settings.ShowOnMarketBoard = market.IsOn;
+                PrintState(ColoredText.BoxedMarketBoard, settings.ShowOnMarketBoard);
                 break;
 
             default:
@@ -163,15 +158,6 @@ public sealed unsafe class Plugin : IDalamudPlugin
         }
 
         pluginInterface.SavePluginConfig(settings);
-
-        // Every command changes one setting, so only that one is shown.
-        switch (words[0])
-        {
-            case "check": PrintState("✓", settings.ShowCheckMark, settings.Color); break;
-            case "border": PrintState("□", settings.ShowGlow, settings.GlowColor); break;
-            case "shops": PrintState(ColoredText.BoxedShop, settings.ShowInShops); break;
-            case "market": PrintState(ColoredText.BoxedMarketBoard, settings.ShowOnMarketBoard); break;
-        }
     }
 
     /// <summary>Shows the new state of a setting in the chat, for example "✓ Golden" or "✓ Off".</summary>
@@ -181,43 +167,39 @@ public sealed unsafe class Plugin : IDalamudPlugin
         Print(new SeStringBuilder().AppendColored($"{symbols} {state}", isOn && color is { } c ? ColoredText.Get(c) : ColoredText.Get(isOn)));
     }
 
-    /// <summary>Shows every command in its own line. The symbols in front have the colors that are set right now.</summary>
+    /// <summary>Shows all settings in the chat, each in its own line.</summary>
+    private void PrintStatus()
+        => Print(new SeStringBuilder()
+            .Append("Status:").AppendNewLine()
+            .AppendStates(settings)
+            .Append("Server Info Bar: ")
+            .AppendColored(settings.ShowInServerInfoBar ? "On" : "Off", ColoredText.Get(settings.ShowInServerInfoBar)));
+
+    /// <summary>Shows every command in its own line. The names of the settings have the colors that are set right now.</summary>
     private void PrintHelp(string arguments)
     {
         var text = new SeStringBuilder().Append($"Invalid Command \"{arguments}\". Try:");
-        AppendCommand("✓", ColoredText.Get(settings.ShowCheckMark, settings.Color), "check", withColors: true);
-        AppendCommand("□", ColoredText.Get(settings.ShowGlow, settings.GlowColor), "border", withColors: true);
-        AppendCommand(ColoredText.BoxedShop, ColoredText.Get(settings.ShowInShops), "shops", withColors: false);
-        AppendCommand(ColoredText.BoxedMarketBoard, ColoredText.Get(settings.ShowOnMarketBoard), "market", withColors: false);
+        AppendCommand("check", ColoredText.Get(settings.ShowCheckMark, settings.Color), ChatCommands.OnOffAndColors);
+        AppendCommand("border", ColoredText.Get(settings.ShowGlow, settings.GlowColor), ChatCommands.OnOffAndColors);
+        AppendCommand("shops", ColoredText.Get(settings.ShowInShops), ChatCommands.OnOff);
+        AppendCommand("market", ColoredText.Get(settings.ShowOnMarketBoard), ChatCommands.OnOff);
+        text.AppendNewLine().Append($"{ChatCommands.Name} status");
         Print(text);
 
-        void AppendCommand(string symbol, TextColor[] colors, string name, bool withColors)
-            => text.AppendNewLine().AppendColored(symbol, colors).Append($": {ShortCommand} {name} ").AppendOptions(withColors);
+        void AppendCommand(string name, TextColor[] colors, CommandOption[] options)
+            => text.AppendNewLine().Append($"{ChatCommands.Name} ").AppendColored(name, colors).Append(" ").AppendOptions(options);
     }
 
-    /// <summary>Prints a chat message with our name in front. A click on it opens the settings.</summary>
+    /// <summary>Prints a chat message with our name in front. A click on the name opens the settings.</summary>
     private void Print(SeStringBuilder text)
     {
         var message = new SeStringBuilder();
         message.Append((ReadOnlySeStringSpan)settingsLink.Encode()); // the link starts here
-        message.Append("[").AppendColored(ColoredText.BoxedName, ColoredText.Rainbow).Append("] ");
-        message.Append(text.ToReadOnlySeString());
+        message.Append("[").AppendColored(ColoredText.BoxedName, ColoredText.Rainbow).Append("]");
         message.Append((ReadOnlySeStringSpan)RawPayload.LinkTerminator.Encode()); // and ends here
+        message.Append(" ").Append(text.ToReadOnlySeString());
         chat.Print(message.ToArray());
     }
-
-    /// <summary>The color with this name, or null if there is none.</summary>
-    private static MarkColor? ToColor(string name)
-        => Enum.TryParse<MarkColor>(name, ignoreCase: true, out var color) && Enum.IsDefined(color) ? color : null;
-
-    /// <summary>What "on" or "off" means. Without a word, the opposite of now. Null for anything else.</summary>
-    private static bool? ToOnOff(string[] words, bool now) => words switch
-    {
-        [] => !now,
-        ["on"] => true,
-        ["off"] => false,
-        _ => null,
-    };
 
     private void OpenSettings() => settingsWindow.IsOpen = true;
 
