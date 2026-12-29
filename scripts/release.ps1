@@ -118,7 +118,7 @@ try {
     else { Write-Host "GitHub is not done yet. Look at https://github.com/$repo/actions" -ForegroundColor Yellow }
 
     Write-Host "You are on the testing branch again and can go on working. Next:"
-    Write-Host "  - The plugin list picks up the release within an hour. To do it now: $list > Run workflow"
+    Write-Host "  - The plugin list shows the release in a minute or two. If it doesn't: $list > Run workflow"
     Write-Host "  - If you set changes aside before: git stash pop"
 }
 catch {
