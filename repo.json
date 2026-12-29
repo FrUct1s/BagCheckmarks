@@ -36,12 +36,15 @@
     "Changelog": "In bags, the glowing border is now behind the item count and has a thin, faint line at the bottom, so the number is easy to read. New pictures of all colors in the plugin installer.\n",
     "AssemblyVersion": "1.2.3.0",
     "DalamudApiLevel": 15,
-    "DownloadCount": 30,
+    "DownloadCount": 31,
     "LastUpdate": 1798279790,
     "DownloadLinkInstall": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.2.3.0/latest.zip",
     "DownloadLinkUpdate": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.2.3.0/latest.zip",
-    "DownloadLinkTesting": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.2.3.0/latest.zip",
+    "DownloadLinkTesting": "https://github.com/FrUct1s/BagCheckmarks/releases/download/v1.2.4.0/latest.zip",
     "IsHide": false,
-    "IsTestingExclusive": false
+    "IsTestingExclusive": false,
+    "TestingAssemblyVersion": "1.2.4.0",
+    "TestingDalamudApiLevel": 15,
+    "TestingChangelog": "Needs less processing power: the plugin now remembers what it found out about your items instead of checking everything again for every frame, and does nothing for closed windows and unused rows.\n"
   }
 ]
