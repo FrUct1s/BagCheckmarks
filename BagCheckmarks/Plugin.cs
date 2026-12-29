@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Game.Command;
+using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
@@ -55,6 +56,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         ICommandManager commands,
         IDataManager dataManager,
         IFramework framework,
+        INotificationManager notifications,
         IPluginLog log,
         ITextureProvider textures,
         IChatGui chat,
@@ -90,6 +92,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         addonLifecycle.RegisterListener(AddonEvent.PreFinalize, ListWindow.ShopNames, OnClose);
         addonLifecycle.RegisterListener(AddonEvent.PreDraw, ListWindow.MarketBoardName, OnDrawList);
         addonLifecycle.RegisterListener(AddonEvent.PreFinalize, ListWindow.MarketBoardName, OnClose);
+        if (pluginInterface.Reason == PluginLoadReason.Update) ShowChangelog(notifications); // Only true once: right after Dalamud installed a new version.
     }
 
     public void Dispose()
@@ -160,7 +163,6 @@ public sealed unsafe class Plugin : IDalamudPlugin
         message.Append($", shops: {shops}, market board: {market}");
         chat.Print(message.ToArray(), "BagCheckmarks");
     }
-    
     /// <summary>Adds the name of a color to a chat message, written in that color.</summary>
     private static void AppendName(SeStringBuilder message, MarkColor color)
     {
@@ -193,6 +195,22 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private void OnLogout(int type, int code) => unlocks.ForgetCharacter();
 
     private void OnUnlock(RowRef thing) => unlocks.ForgetNotUnlocked();
+    /// <summary>Tells the player what is new. Dalamud decides where on the screen it appears.</summary>
+    private void ShowChangelog(INotificationManager notifications)
+    {
+        var manifest = pluginInterface.Manifest;
+        if (string.IsNullOrWhiteSpace(manifest.Changelog))
+            return;
+
+        notifications.AddNotification(new Notification
+        {
+            Title = $"BagCheckmarks {manifest.AssemblyVersion}",
+            Content = manifest.Changelog,
+            Type = NotificationType.Info,
+            Minimized = false,
+            InitialDuration = TimeSpan.FromSeconds(20),
+        });
+    }
 
     private void OnDrawBag(AddonEvent type, AddonArgs args)
         => Update(args, isBag: true);
