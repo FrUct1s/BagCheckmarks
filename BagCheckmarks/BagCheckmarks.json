@@ -13,5 +13,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": false,
-  "Changelog": "Needs less processing power. Shorter description in the plugin installer."
+  "Changelog": "Needs less processing power. Shorter description and one picture of everything in the plugin installer."
 }
