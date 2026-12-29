@@ -21,7 +21,9 @@ public sealed class Settings : IPluginConfiguration
 {
     public int Version { get; set; } = 1;
 
-    /// <summary>The color of the check mark on items that are already unlocked.</summary>
+    /// <summary>Whether items that are already unlocked get a check mark.</summary>
+    public bool ShowCheckMark { get; set; } = true;
+
     public MarkColor Color { get; set; } = MarkColor.Golden;
 
     /// <summary>Whether items that are not unlocked yet get a glowing border.</summary>
@@ -34,6 +36,9 @@ public sealed class Settings : IPluginConfiguration
 
     /// <summary>Whether the market board gets borders too. The game has its own check marks there.</summary>
     public bool ShowOnMarketBoard { get; set; } = true;
+
+    /// <summary>Whether the server info bar shows a check mark and a border in the chosen colors.</summary>
+    public bool ShowInServerInfoBar { get; set; }
 }
 
 /// <summary>The settings window. Opens with /bagcheckmarks or from the plugin installer.</summary>
@@ -46,13 +51,16 @@ internal sealed class SettingsWindow : Window
     {
         this.settings = settings;
         this.pluginInterface = pluginInterface;
-        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(480, 230) };
+        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(480, 280) };
     }
 
     public override void Draw()
     {
-        ImGui.Text("Check mark on items you already have");
-        if (ChooseColor("check mark", settings.Color) is { } color)
+        var showCheckMark = settings.ShowCheckMark;
+        if (ImGui.Checkbox("Check mark on items you already have", ref showCheckMark))
+            Change(() => settings.ShowCheckMark = showCheckMark);
+
+        if (showCheckMark && ChooseColor("check mark", settings.Color) is { } color)
             Change(() => settings.Color = color);
 
         ImGui.Separator();
@@ -74,6 +82,12 @@ internal sealed class SettingsWindow : Window
         var showOnMarketBoard = settings.ShowOnMarketBoard;
         if (ImGui.Checkbox("on the market board (border only, the game has its own check marks)", ref showOnMarketBoard))
             Change(() => settings.ShowOnMarketBoard = showOnMarketBoard);
+
+        ImGui.Separator();
+
+        var showInServerInfoBar = settings.ShowInServerInfoBar;
+        if (ImGui.Checkbox("Server Info Bar (left click: next color, right click: settings)", ref showInServerInfoBar))
+            Change(() => settings.ShowInServerInfoBar = showInServerInfoBar);
     }
 
     /// <summary>One line with all colors.</summary>

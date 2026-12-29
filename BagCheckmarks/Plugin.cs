@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Game.Command;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
@@ -13,6 +14,7 @@ using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Excel;
 using Lumina.Text;
+using Lumina.Text.ReadOnly;
 
 namespace BagCheckmarks;
 
@@ -24,7 +26,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 {
     private const string Command = "/bagcheckmarks";
     private const string ShortCommand = "/bagc";
-    private const string CommandHelp = "border [on, off or a color], check [a color], shops [on or off], market [on or off]. Colors: golden, green, rainbow.";
+    private const string CommandHelp = "border [on, off or a color], check [on, off or a color], shops [on or off], market [on or off]. Colors: golden, green, rainbow.";
 
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly IAddonLifecycle addonLifecycle;
@@ -41,6 +43,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly Unlocks unlocks;
     private readonly WindowSystem windowSystem = new("BagCheckmarks");
     private readonly SettingsWindow settingsWindow;
+    private readonly DalamudLinkPayload settingsLink;
+    private readonly ServerInfoBar serverInfoBar;
 
     // The game windows that have our marks. The key is the window's address in memory.
     private readonly Dictionary<nint, MarkedWindow> windows = [];
@@ -55,6 +59,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         IClientState clientState,
         ICommandManager commands,
         IDataManager dataManager,
+        IDtrBar dtrBar,
         IFramework framework,
         INotificationManager notifications,
         IPluginLog log,
@@ -83,6 +88,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenMainUi += settingsWindow.Toggle;
         commands.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}", });
         commands.AddHandler(ShortCommand, new CommandInfo(OnCommand) { HelpMessage = "Short for /bagcheckmarks." });
+        settingsLink = chat.AddChatLinkHandler(0, (_, _) => OpenSettings());
+        serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings);
 
         clientState.Logout += OnLogout;
         unlockState.Unlock += OnUnlock;
@@ -102,6 +109,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
         unlockState.Unlock -= OnUnlock;
         commands.RemoveHandler(Command);
         commands.RemoveHandler(ShortCommand);
+        chat.RemoveChatLinkHandler();
+        serverInfoBar.Dispose();
         pluginInterface.UiBuilder.Draw -= windowSystem.Draw;
         pluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
         pluginInterface.UiBuilder.OpenMainUi -= settingsWindow.Toggle;
@@ -121,11 +130,16 @@ public sealed unsafe class Plugin : IDalamudPlugin
                 settingsWindow.Toggle();
                 return;
 
+            // Choosing a color also turns the check mark or the border on.
             case ["check", var name] when ToColor(name) is { } color:
                 settings.Color = color;
+                settings.ShowCheckMark = true;
                 break;
 
-            // Choosing a color for the border also turns it on.
+            case ["check", .. var rest] when ToOnOff(rest, settings.ShowCheckMark) is { } on:
+                settings.ShowCheckMark = on;
+                break;
+
             case ["border", var name] when ToColor(name) is { } color:
                 settings.GlowColor = color;
                 settings.ShowGlow = true;
@@ -144,39 +158,46 @@ public sealed unsafe class Plugin : IDalamudPlugin
                 break;
 
             default:
-                chat.Print($"I don't know \"{arguments}\". You can use: {CommandHelp}", "BagCheckmarks");
+                PrintHelp(arguments);
                 return;
         }
 
         pluginInterface.SavePluginConfig(settings);
 
-        var shops = settings.ShowInShops ? "on" : "off";
-        var market = settings.ShowOnMarketBoard ? "on" : "off";
-        var message = new SeStringBuilder();
-        message.Append("Check mark: ");
-        AppendName(message, settings.Color);
-        message.Append(", border: ");
-        if (settings.ShowGlow)
-            AppendName(message, settings.GlowColor);
-        else
-            message.Append("off");
-        message.Append($", shops: {shops}, market board: {market}");
-        chat.Print(message.ToArray(), "BagCheckmarks");
+        Print(new SeStringBuilder()
+            .AppendColored(settings.ShowCheckMark ? $"✓ {settings.Color}" : "✓ Off", ColoredText.Get(settings.ShowCheckMark, settings.Color))
+            .Append("  ")
+            .AppendColored(settings.ShowGlow ? $"□ {settings.GlowColor}" : "□ Off", ColoredText.Get(settings.ShowGlow, settings.GlowColor))
+            .Append("  ")
+            .AppendColored(ColoredText.BoxedShop, ColoredText.Get(settings.ShowInShops, MarkColor.Green))
+            .Append("  ")
+            .AppendColored(ColoredText.BoxedMarketBoard, ColoredText.Get(settings.ShowOnMarketBoard, MarkColor.Green)));
     }
-    /// <summary>Adds the name of a color to a chat message, written in that color.</summary>
-    private static void AppendName(SeStringBuilder message, MarkColor color)
-    {
-        // Alpha, red, green, blue. The rainbow has one color for each of its seven letters.
-        uint[] colors = color switch
-        {
-            MarkColor.Golden => [0xFFFFC240],
-            MarkColor.Green => [0xFF66F259],
-            _ => [0xFFFF6B6B, 0xFFFFA94D, 0xFFFFE066, 0xFF69DB7C, 0xFF4DD0E1, 0xFF74A9FF, 0xFFD08CFF],
-        };
 
-        var name = color.ToString();
-        for (var i = 0; i < name.Length; i++)
-            message.PushColorBgra(colors[i % colors.Length]).Append(name.Substring(i, 1)).PopColor();
+    /// <summary>Shows what can be typed after the command, in the same look as the normal reply.</summary>
+    private void PrintHelp(string arguments)
+    {
+        Print(new SeStringBuilder()
+            .Append($"I don't know \"{arguments}\". Try:  ")
+            .AppendColored("✓", ColoredText.Get(settings.ShowCheckMark, settings.Color)).Append(" check").AppendOnOff().AppendColorNames()
+            .Append("  ")
+            .AppendColored("□", ColoredText.Get(settings.ShowGlow, settings.GlowColor)).Append(" border").AppendOnOff().AppendColorNames()
+            .Append("  ")
+            .AppendColored(ColoredText.BoxedShop, ColoredText.Get(settings.ShowInShops, MarkColor.Green)).Append(" shops").AppendOnOff()
+            .Append("  ")
+            .AppendColored(ColoredText.BoxedMarketBoard, ColoredText.Get(settings.ShowOnMarketBoard, MarkColor.Green)).Append(" market").AppendOnOff());
+    }
+
+    /// <summary>Prints a chat message with our name in front. A click on it opens the settings.</summary>
+    private void Print(SeStringBuilder text)
+    {
+        var message = new SeStringBuilder();
+        message.Append((ReadOnlySeStringSpan)settingsLink.Encode()); // the link starts here
+        message.AppendColored(ColoredText.BoxedName, ColoredText.Rainbow);
+        message.Append(" ");
+        message.Append(text.ToReadOnlySeString());
+        message.Append((ReadOnlySeStringSpan)RawPayload.LinkTerminator.Encode()); // and ends here
+        chat.Print(message.ToArray());
     }
 
     /// <summary>The color with this name, or null if there is none.</summary>
@@ -192,9 +213,12 @@ public sealed unsafe class Plugin : IDalamudPlugin
         _ => null,
     };
 
+    private void OpenSettings() => settingsWindow.IsOpen = true;
+
     private void OnLogout(int type, int code) => unlocks.ForgetCharacter();
 
     private void OnUnlock(RowRef thing) => unlocks.ForgetNotUnlocked();
+
     /// <summary>Tells the player what is new. Dalamud decides where on the screen it appears.</summary>
     private void ShowChangelog(INotificationManager notifications)
     {

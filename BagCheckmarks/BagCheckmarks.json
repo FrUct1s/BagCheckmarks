@@ -13,5 +13,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": true,
-  "Changelog": "Added Dalamud Update notification."
+  "Changelog": "Added optional Server Info Bar entry (left click: next color, right click: settings) and a checkbox to turn the check mark on or off. New colored /bagc chat messages, click them to open the settings."
 }

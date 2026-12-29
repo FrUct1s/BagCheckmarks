@@ -53,7 +53,7 @@ internal sealed unsafe class BagWindow : MarkedWindow
     {
         // Which part of which bag this window shows right now, if that can be determined.
         var visiblePage = BagLayouts.GetVisiblePage(window, name);
-        var hasPage = visiblePage.HasValue;
+        var hasPage = visiblePage.HasValue && (settings.ShowCheckMark || settings.ShowGlow);
         var page = visiblePage.GetValueOrDefault();
 
         foreach (var slot in slots)
@@ -68,7 +68,7 @@ internal sealed unsafe class BagWindow : MarkedWindow
             // Only look up the item if its icon says that it could unlock something.
             var state = hasPage && unlocks.CanBeMarked(iconId) ? unlocks.GetState(page.GetItemId(slot.Number), iconId) : ItemState.Other;
 
-            if (state == ItemState.Unlocked)
+            if (state == ItemState.Unlocked && settings.ShowCheckMark)
                 slot.CheckMark.ShowCheckMarkTopRight(
                     new IconArea(node->X + iconNode->X, node->Y + iconNode->Y, iconNode->Width, iconNode->Height),
                     settings.Color);
