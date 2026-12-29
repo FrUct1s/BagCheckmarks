@@ -89,7 +89,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         commands.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}", });
         commands.AddHandler(ShortCommand, new CommandInfo(OnCommand) { HelpMessage = "Short for /bagcheckmarks." });
         settingsLink = chat.AddChatLinkHandler(0, (_, _) => OpenSettings());
-        serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings);
+        serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings, PrintSettings);
 
         clientState.Logout += OnLogout;
         unlockState.Unlock += OnUnlock;
@@ -164,28 +164,34 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         pluginInterface.SavePluginConfig(settings);
 
+        PrintSettings();
+    }
+
+    /// <summary>Shows the current settings in the chat. Gray means off.</summary>
+    private void PrintSettings()
+    {
         Print(new SeStringBuilder()
             .AppendColored(settings.ShowCheckMark ? $"✓ {settings.Color}" : "✓ Off", ColoredText.Get(settings.ShowCheckMark, settings.Color))
             .Append("  ")
             .AppendColored(settings.ShowGlow ? $"□ {settings.GlowColor}" : "□ Off", ColoredText.Get(settings.ShowGlow, settings.GlowColor))
             .Append("  ")
-            .AppendColored(ColoredText.BoxedShop, ColoredText.Get(settings.ShowInShops, MarkColor.Green))
+            .AppendColored(ColoredText.BoxedShop, ColoredText.Get(settings.ShowInShops))
             .Append("  ")
-            .AppendColored(ColoredText.BoxedMarketBoard, ColoredText.Get(settings.ShowOnMarketBoard, MarkColor.Green)));
+            .AppendColored(ColoredText.BoxedMarketBoard, ColoredText.Get(settings.ShowOnMarketBoard)));
     }
 
-    /// <summary>Shows what can be typed after the command, in the same look as the normal reply.</summary>
+    /// <summary>Shows every command in its own line. The symbols in front have the colors that are set right now.</summary>
     private void PrintHelp(string arguments)
     {
-        Print(new SeStringBuilder()
-            .Append($"I don't know \"{arguments}\". Try:  ")
-            .AppendColored("✓", ColoredText.Get(settings.ShowCheckMark, settings.Color)).Append(" check").AppendOnOff().AppendColorNames()
-            .Append("  ")
-            .AppendColored("□", ColoredText.Get(settings.ShowGlow, settings.GlowColor)).Append(" border").AppendOnOff().AppendColorNames()
-            .Append("  ")
-            .AppendColored(ColoredText.BoxedShop, ColoredText.Get(settings.ShowInShops, MarkColor.Green)).Append(" shops").AppendOnOff()
-            .Append("  ")
-            .AppendColored(ColoredText.BoxedMarketBoard, ColoredText.Get(settings.ShowOnMarketBoard, MarkColor.Green)).Append(" market").AppendOnOff());
+        var text = new SeStringBuilder().Append($"Invalid Command \"{arguments}\". Try:");
+        AppendCommand("✓", ColoredText.Get(settings.ShowCheckMark, settings.Color), "check", withColors: true);
+        AppendCommand("□", ColoredText.Get(settings.ShowGlow, settings.GlowColor), "border", withColors: true);
+        AppendCommand(ColoredText.BoxedShop, ColoredText.Get(settings.ShowInShops), "shops", withColors: false);
+        AppendCommand(ColoredText.BoxedMarketBoard, ColoredText.Get(settings.ShowOnMarketBoard), "market", withColors: false);
+        Print(text);
+
+        void AppendCommand(string symbol, TextColor[] colors, string name, bool withColors)
+            => text.AppendNewLine().AppendColored(symbol, colors).Append($": {ShortCommand} {name} ").AppendOptions(withColors);
     }
 
     /// <summary>Prints a chat message with our name in front. A click on it opens the settings.</summary>
@@ -193,8 +199,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     {
         var message = new SeStringBuilder();
         message.Append((ReadOnlySeStringSpan)settingsLink.Encode()); // the link starts here
-        message.AppendColored(ColoredText.BoxedName, ColoredText.Rainbow);
-        message.Append(" ");
+        message.Append("[").AppendColored(ColoredText.BoxedName, ColoredText.Rainbow).Append("] ");
         message.Append(text.ToReadOnlySeString());
         message.Append((ReadOnlySeStringSpan)RawPayload.LinkTerminator.Encode()); // and ends here
         chat.Print(message.ToArray());

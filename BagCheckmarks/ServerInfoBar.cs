@@ -25,6 +25,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
     private readonly Settings settings;
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly Action openSettings;
+    private readonly Action printSettings;
     private readonly IDtrBarEntry entry;
 
     // When the mouse came onto the entry. Null while it is somewhere else.
@@ -33,11 +34,12 @@ internal sealed unsafe class ServerInfoBar : IDisposable
     // What the entry shows right now, to change the text only when something is different.
     private (bool, MarkColor, bool, MarkColor, bool, bool, int)? shown;
 
-    public ServerInfoBar(IDtrBar bar, Settings settings, IDalamudPluginInterface pluginInterface, Action openSettings)
+    public ServerInfoBar(IDtrBar bar, Settings settings, IDalamudPluginInterface pluginInterface, Action openSettings, Action printSettings)
     {
         this.settings = settings;
         this.pluginInterface = pluginInterface;
         this.openSettings = openSettings;
+        this.printSettings = printSettings;
 
         entry = bar.Get("BagCheckmarks");
         entry.Shown = false;
@@ -115,8 +117,8 @@ internal sealed unsafe class ServerInfoBar : IDisposable
         var text = new SeStringBuilder();
         AppendLine("✓ Check mark: ", settings.ShowCheckMark ? settings.Color.ToString() : "off", ColoredText.Get(settings.ShowCheckMark, settings.Color));
         AppendLine("□ Border: ", settings.ShowGlow ? settings.GlowColor.ToString() : "off", ColoredText.Get(settings.ShowGlow, settings.GlowColor));
-        AppendLine("Shops: ", settings.ShowInShops ? "on" : "off", ColoredText.Get(settings.ShowInShops, MarkColor.Green));
-        AppendLine("Market board: ", settings.ShowOnMarketBoard ? "on" : "off", ColoredText.Get(settings.ShowOnMarketBoard, MarkColor.Green));
+        AppendLine("Shops: ", settings.ShowInShops ? "on" : "off", ColoredText.Get(settings.ShowInShops));
+        AppendLine("Market board: ", settings.ShowOnMarketBoard ? "on" : "off", ColoredText.Get(settings.ShowOnMarketBoard));
         text.Append("Left click: next color, right click: settings");
         return SeString.Parse(text.ToArray());
 
@@ -134,6 +136,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
 
         SetNextColor(settings);
         pluginInterface.SavePluginConfig(settings);
+        printSettings();
         Update();
 
         // Dalamud only sets the tooltip when the mouse comes onto the entry, so replace the open one.
