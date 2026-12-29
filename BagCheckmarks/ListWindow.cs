@@ -1,5 +1,3 @@
-// AI declaration: Copilot. Claude (Anthropic) writes, FrUct1s plans, reviews and tests. See README.md.
-
 using System;
 using System.Collections.Generic;
 using FFXIVClientStructs.FFXIV.Component.GUI;
