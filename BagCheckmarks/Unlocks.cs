@@ -23,21 +23,48 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     // The kind of item that unlocks a phantom job in the Occult Crescent.
     private const uint SoulShardAction = 43142;
 
-    // How long to remember what is unlocked, in milliseconds. After using an item, its mark
-    // changes this much later at most.
-    private const long RememberFor = 500;
+    // How long to remember that something is not unlocked, in milliseconds. After using an item,
+    // its mark changes this much later at most, which is too short to notice.
+    private const long RememberFor = 100;
 
     // Windows are drawn many times a second, so remember the answers instead of asking the game
     // each time. What an item is never changes: null means that it doesn't unlock anything.
     private readonly Dictionary<uint, Item?> itemsById = [];
     private readonly Dictionary<uint, ItemState> states = [];
+
+    // What is unlocked stays unlocked, so this is only forgotten when the character changes.
+    private readonly HashSet<uint> unlocked = [];
     private long forgetAt;
 
-    // Every item that unlocks something, by its name in the player's language.
-    // Only lists need this, so it is read when the first one opens.
-    private Task<Dictionary<string, List<Item>>>? itemsByName;
+    // Every item that unlocks something, by its name in the player's language, and the icons of
+    // those items. Going through all items takes a moment, so it happens in the background while
+    // the plugin starts. That way nothing has to wait for it later.
+    private readonly Task<(Dictionary<string, List<Item>> ByName, HashSet<uint> Icons)> unlockItems = Task.Run(() =>
+    {
+        var items = dataManager.GetExcelSheet<Item>().Where(unlockState.IsItemUnlockable).ToList();
+        var byName = items
+            .GroupBy(item => CleanName(item.Name.ExtractText()))
+            .Where(group => group.Key.Length > 0)
+            .ToDictionary(group => group.Key, group => group.ToList());
 
-    /// <summary>Call this before updating a window. Forgets what is unlocked if that is too old.</summary>
+        return (byName, items.Select(item => (uint)item.Icon).ToHashSet());
+    });
+
+    /// <summary>Call this when the character logs out. The next one has other things unlocked.</summary>
+    public void ForgetCharacter()
+    {
+        states.Clear();
+        unlocked.Clear();
+    }
+
+    /// <summary>
+    /// Whether any item with this icon unlocks something. Most items in a bag are gear, food and
+    /// materials, so this rules them out without having to find out which item is in the slot.
+    /// </summary>
+    public bool CanBeMarked(uint iconId)
+        => iconId != 0 && (!unlockItems.IsCompletedSuccessfully || unlockItems.Result.Icons.Contains(iconId));
+
+    /// <summary>Call this before updating a window. Forgets what is not unlocked if that is too old.</summary>
     public void Refresh()
     {
         var now = Environment.TickCount64;
@@ -74,10 +101,16 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
 
     private ItemState GetState(Item item)
     {
+        if (unlocked.Contains(item.RowId))
+            return ItemState.Unlocked;
+
         if (!states.TryGetValue(item.RowId, out var state))
         {
             state = AskGame(item);
-            states.Add(item.RowId, state);
+            if (state == ItemState.Unlocked)
+                unlocked.Add(item.RowId);
+            else
+                states.Add(item.RowId, state);
         }
 
         return state;
@@ -93,24 +126,14 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
         return item.ItemAction.Value.Action.RowId == SoulShardAction ? ItemState.Other : ItemState.NotUnlocked;
     }
 
-    /// <summary>
-    /// Whether all item names are read. The first call starts that. It takes a moment, so it
-    /// happens in the background.
-    /// </summary>
-    public bool KnowsNames => (itemsByName ??= Task.Run(ReadNames)).IsCompletedSuccessfully;
-
-    private Dictionary<string, List<Item>> ReadNames() => dataManager
-        .GetExcelSheet<Item>()
-        .Where(unlockState.IsItemUnlockable)
-        .GroupBy(item => CleanName(item.Name.ExtractText()))
-        .Where(items => items.Key.Length > 0)
-        .ToDictionary(items => items.Key, items => items.ToList());
+    /// <summary>False for a moment after the plugin starts, until all item names are read.</summary>
+    public bool KnowsNames => unlockItems.IsCompletedSuccessfully;
 
     /// <summary>For shops, where only the name on screen is known. Needs <see cref="KnowsNames"/>.</summary>
     /// <returns>The items that unlock something and have this name. Usually one or none.</returns>
     public List<Item> FindItems(string name)
     {
-        var names = itemsByName!.Result;
+        var names = unlockItems.Result.ByName;
         if (names.TryGetValue(name, out var items))
             return items;
 

@@ -67,8 +67,8 @@ internal sealed unsafe class BagWindow : MarkedWindow
             // The icon is hidden if the slot is empty or its item is being dragged.
             var iconId = iconNode->IsVisible() ? icon->IconId : 0;
 
-            // Only look up the item if there is one to see.
-            var state = hasPage && iconId != 0 ? unlocks.GetState(page.GetItemId(slot.Number), iconId) : ItemState.Other;
+            // Only look up the item if its icon says that it could unlock something.
+            var state = hasPage && unlocks.CanBeMarked(iconId) ? unlocks.GetState(page.GetItemId(slot.Number), iconId) : ItemState.Other;
 
             if (state == ItemState.Unlocked)
                 slot.CheckMark.ShowCheckMarkTopRight(

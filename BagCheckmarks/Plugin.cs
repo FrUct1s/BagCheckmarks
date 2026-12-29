@@ -24,6 +24,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly IAddonLifecycle addonLifecycle;
+    private readonly IClientState clientState;
     private readonly ICommandManager commands;
     private readonly IFramework framework;
     private readonly IPluginLog log;
@@ -45,6 +46,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     public Plugin(
         IDalamudPluginInterface pluginInterface,
         IAddonLifecycle addonLifecycle,
+        IClientState clientState,
         ICommandManager commands,
         IDataManager dataManager,
         IFramework framework,
@@ -54,6 +56,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     {
         this.pluginInterface = pluginInterface;
         this.addonLifecycle = addonLifecycle;
+        this.clientState = clientState;
         this.commands = commands;
         this.framework = framework;
         this.log = log;
@@ -70,6 +73,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenMainUi += settingsWindow.Toggle;
         commands.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = "Open the BagCheckmarks settings." });
 
+        clientState.Logout += OnLogout;
         addonLifecycle.RegisterListener(AddonEvent.PreDraw, BagLayouts.Names, OnDrawBag);
         addonLifecycle.RegisterListener(AddonEvent.PreFinalize, BagLayouts.Names, OnClose);
         addonLifecycle.RegisterListener(AddonEvent.PreDraw, ListWindow.ShopNames, OnDrawList);
@@ -81,6 +85,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     public void Dispose()
     {
         addonLifecycle.UnregisterListener(OnDrawBag, OnDrawList, OnClose);
+        clientState.Logout -= OnLogout;
         commands.RemoveHandler(Command);
         pluginInterface.UiBuilder.Draw -= windowSystem.Draw;
         pluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
@@ -91,6 +96,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
     }
 
     private void OnCommand(string command, string arguments) => settingsWindow.Toggle();
+
+    private void OnLogout(int type, int code) => unlocks.ForgetCharacter();
 
     private void OnDrawBag(AddonEvent type, AddonArgs args)
         => Update(args, isBag: true);
