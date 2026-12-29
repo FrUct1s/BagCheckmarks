@@ -25,7 +25,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
     private readonly Settings settings;
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly Action openSettings;
-    private readonly Action printSettings;
+    private readonly Action<string, bool, MarkColor?> printState;
     private readonly IDtrBarEntry entry;
 
     // When the mouse came onto the entry. Null while it is somewhere else.
@@ -34,12 +34,13 @@ internal sealed unsafe class ServerInfoBar : IDisposable
     // What the entry shows right now, to change the text only when something is different.
     private (bool, MarkColor, bool, MarkColor, bool, bool, int)? shown;
 
-    public ServerInfoBar(IDtrBar bar, Settings settings, IDalamudPluginInterface pluginInterface, Action openSettings, Action printSettings)
+    public ServerInfoBar(IDtrBar bar, Settings settings, IDalamudPluginInterface pluginInterface, Action openSettings,
+        Action<string, bool, MarkColor?> printState)
     {
         this.settings = settings;
         this.pluginInterface = pluginInterface;
         this.openSettings = openSettings;
-        this.printSettings = printSettings;
+        this.printState = printState;
 
         entry = bar.Get("BagCheckmarks");
         entry.Shown = false;
@@ -134,15 +135,33 @@ internal sealed unsafe class ServerInfoBar : IDisposable
             return;
         }
 
+        var before = GetStates();
         SetNextColor(settings);
         pluginInterface.SavePluginConfig(settings);
-        printSettings();
+        PrintChange(before);
         Update();
 
         // Dalamud only sets the tooltip when the mouse comes onto the entry, so replace the open one.
         if (click.AtkEventSource is { } source)
             AtkStage.Instance()->TooltipManager.ShowTooltip(
                 ((AtkUnitBase*)source.AddonPointer)->Id, (AtkResNode*)source.NodeTargetPointer, entry.Tooltip!.Encode());
+    }
+
+    /// <summary>The color of the check mark and of the border. Null means off.</summary>
+    private (MarkColor? CheckMark, MarkColor? Border) GetStates()
+        => (settings.ShowCheckMark ? settings.Color : null, settings.ShowGlow ? settings.GlowColor : null);
+
+    /// <summary>Shows in the chat what a click changed. Both always get the same color, so one line is enough.</summary>
+    private void PrintChange((MarkColor? CheckMark, MarkColor? Border) before)
+    {
+        var now = GetStates();
+        var symbols = (now.CheckMark != before.CheckMark, now.Border != before.Border) switch
+        {
+            (true, true) => "✓ □",
+            (true, false) => "✓",
+            _ => "□",
+        };
+        printState(symbols, now.Border != null, now.Border);
     }
 
     /// <summary>Off, golden, green, rainbow and off again, for both. Starts with off if the two are different.</summary>

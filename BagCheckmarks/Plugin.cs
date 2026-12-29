@@ -89,7 +89,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         commands.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}", });
         commands.AddHandler(ShortCommand, new CommandInfo(OnCommand) { HelpMessage = "Short for /bagcheckmarks." });
         settingsLink = chat.AddChatLinkHandler(0, (_, _) => OpenSettings());
-        serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings, PrintSettings);
+        serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings, PrintState);
 
         clientState.Logout += OnLogout;
         unlockState.Unlock += OnUnlock;
@@ -164,20 +164,21 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         pluginInterface.SavePluginConfig(settings);
 
-        PrintSettings();
+        // Every command changes one setting, so only that one is shown.
+        switch (words[0])
+        {
+            case "check": PrintState("✓", settings.ShowCheckMark, settings.Color); break;
+            case "border": PrintState("□", settings.ShowGlow, settings.GlowColor); break;
+            case "shops": PrintState(ColoredText.BoxedShop, settings.ShowInShops); break;
+            case "market": PrintState(ColoredText.BoxedMarketBoard, settings.ShowOnMarketBoard); break;
+        }
     }
 
-    /// <summary>Shows the current settings in the chat. Gray means off.</summary>
-    private void PrintSettings()
+    /// <summary>Shows the new state of a setting in the chat, for example "✓ Golden" or "✓ Off".</summary>
+    private void PrintState(string symbols, bool isOn, MarkColor? color = null)
     {
-        Print(new SeStringBuilder()
-            .AppendColored(settings.ShowCheckMark ? $"✓ {settings.Color}" : "✓ Off", ColoredText.Get(settings.ShowCheckMark, settings.Color))
-            .Append("  ")
-            .AppendColored(settings.ShowGlow ? $"□ {settings.GlowColor}" : "□ Off", ColoredText.Get(settings.ShowGlow, settings.GlowColor))
-            .Append("  ")
-            .AppendColored(ColoredText.BoxedShop, ColoredText.Get(settings.ShowInShops))
-            .Append("  ")
-            .AppendColored(ColoredText.BoxedMarketBoard, ColoredText.Get(settings.ShowOnMarketBoard)));
+        var state = !isOn ? "Off" : color?.ToString() ?? "On";
+        Print(new SeStringBuilder().AppendColored($"{symbols} {state}", isOn && color is { } c ? ColoredText.Get(c) : ColoredText.Get(isOn)));
     }
 
     /// <summary>Shows every command in its own line. The symbols in front have the colors that are set right now.</summary>
