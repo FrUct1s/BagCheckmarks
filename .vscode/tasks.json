@@ -1,0 +1,24 @@
+{
+  // Start these with Terminal > Run Task.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "New testing version",
+      "detail": "Raises the version, sets the changelog and builds. You commit and push afterwards.",
+      "type": "process",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/new_version.ps1"],
+      "presentation": { "reveal": "always", "focus": true, "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Release",
+      "detail": "Releases the tested version from the testing branch to everyone.",
+      "type": "process",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/release.ps1"],
+      "presentation": { "reveal": "always", "focus": true, "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    }
+  ]
+}
