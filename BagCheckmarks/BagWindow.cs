@@ -1,4 +1,4 @@
-// Written by Claude, Anthropic's AI model. See README.md.
+// AI declaration: Copilot. Claude (Anthropic) writes, FrUct1s plans, reviews and tests. See README.md.
 
 using System.Collections.Generic;
 using FFXIVClientStructs.FFXIV.Component.GUI;
