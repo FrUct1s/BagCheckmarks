@@ -26,6 +26,10 @@ A small **[Dalamud](https://github.com/goatcorp/Dalamud)** plugin for Final Fant
 
 Items that unlock something once: **minions**, **mounts**, **emotes**, **orchestrion rolls**, **Triple Triad cards**, **hairstyles**, **fashion accessories**, **facewear**, **framer's kits**, **chocobo barding**, **master recipe** and **folklore books**, and similar. Tradable or not makes no difference.
 
+**Coffers**, sacks, lockboxes, **Triple Triad card packs**, **treasure maps** and **faded orchestrion rolls** get the check mark once you have everything they can give. For treasure maps, that includes the treasure dungeon they can lead to. Hover over one to see what you're still missing.
+
+The game doesn't say what coffers and maps contain, so this comes from a [list](BagCheckmarks/Contents.json) made with the [FFXIV wiki](https://ffxiv.consolegameswiki.com), [Teamcraft](https://ffxivteamcraft.com) and [Garland Tools](https://www.garlandtools.org). It is built into the plugin, which also downloads the newest one from this repository when it starts.
+
 - **Already have it:** the item gets a **check mark**.
 - **Don't have it yet:** it gets a **glowing border**.
 
@@ -36,7 +40,7 @@ Items that unlock something once: **minions**, **mounts**, **emotes**, **orchest
 - **Retainer inventory**, in both layouts
 - **Free company chest**
 - **Shops:** gil, item exchange, tomestone and other currency, scrip, grand company and company credit shops
-- **Market board:** only the border in the search results, because the game shows its own check marks there
+- **Market board:** the border in the search results, and check marks only on treasure maps, coffers, card packs and faded rolls, because the game shows its own on everything else
 
 > [!TIP]
 > **The plugin only reads and draws.** It never uses, buys, moves, sells or discards an item.
@@ -48,8 +52,9 @@ Type `/bagcheckmarks` (`/bagc`), or press the gear in the plugin installer.
 - **Check mark:** on (default) or off, in <img src="images/golden.svg" height="20" align="absmiddle" alt="golden"> as in item tooltips (default), <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow">
 - **Glowing border:** on (default) or off, in <img src="images/golden.svg" height="20" align="absmiddle" alt="golden">, <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow"> (default)
 - **Shops** and **market board:** on (default) or off
-- **Server Info Bar:** on or off (default). Shows ✓ □ in your colors. Left click for the next color, right click for the settings.
-- **Theme:** the round buttons at the top right change the look of the settings window: golden (default), green, rainbow or Dalamud, which uses your own Dalamud style.
+- **Server Info Bar:** on or off (default). Shows ✓ □ in your colors. Left click for the next color, right click for the settings. It can also count the items in your bags that you can still unlock, for example ✓ □ 3.
+- **List what's missing:** on (default) or off. Shows what a coffer, treasure map or faded roll can still give you when you hover over it.
+- **Theme:** the round buttons at the top right change the look of the settings window: golden, green, rainbow or Dalamud (default), which uses your own Dalamud style.
 - **Chat commands:** hover over a setting to see its commands, for example `/bagc border green` or short `/bagc b g`. `/bagc status` shows all settings.
 
 ## Install

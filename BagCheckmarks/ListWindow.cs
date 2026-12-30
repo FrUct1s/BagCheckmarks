@@ -82,8 +82,7 @@ internal sealed unsafe class ListWindow : MarkedWindow
             var icon = (AtkResNode*)row.Icon;
             var state = IsWanted ? GetState(component, row) : ItemState.Other;
 
-            // The market board already has the game's own check marks.
-            if (state == ItemState.Unlocked && settings.ShowCheckMark && !isMarketBoard && GetArea(icon, icon->ParentNode) is { } area)
+            if (state == ItemState.Unlocked && settings.ShowCheckMark && NeedsCheckMark(row) && GetArea(icon, icon->ParentNode) is { } area)
                 row.Mark.ShowCheckMarkBottomRight(area, settings.Color);
             else if (state == ItemState.NotUnlocked && settings.ShowGlow && GetImageArea(icon) is { } imageArea)
                 row.Mark.ShowGlow(imageArea, settings.GlowColor);
@@ -93,9 +92,14 @@ internal sealed unsafe class ListWindow : MarkedWindow
     }
 
     /// <summary>Whether the settings say that this window gets marks.</summary>
-    private bool IsWanted => isMarketBoard
-        ? settings.ShowOnMarketBoard && settings.ShowGlow
-        : settings.ShowInShops && (settings.ShowCheckMark || settings.ShowGlow);
+    private bool IsWanted => (isMarketBoard ? settings.ShowOnMarketBoard : settings.ShowInShops)
+        && (settings.ShowCheckMark || settings.ShowGlow);
+
+    /// <summary>
+    /// The market board has the game's own check marks, except on coffers, treasure maps and faded rolls.
+    /// </summary>
+    private bool NeedsCheckMark(Row row)
+        => !isMarketBoard || (row.Items is { } items && unlocks.HaveContents(items));
 
     public override void Remove()
     {

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
+using Lumina.Excel;
 using Lumina.Excel.Sheets;
 
 namespace BagCheckmarks;
@@ -29,25 +31,76 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     // What is unlocked stays unlocked, so this is only forgotten when the character changes.
     private readonly HashSet<uint> unlocked = [];
 
-    // Every item that unlocks something, by its name in the player's language, and the icons of
-    // those items. Going through all items takes a moment, so it happens in the background while
-    // the plugin starts. That way nothing has to wait for it later.
-    private readonly Task<(Dictionary<string, List<Item>> ByName, HashSet<uint> Icons)> unlockItems = Task.Run(() =>
+    // Going through all items takes a moment, so it happens in the background while the plugin starts.
+    // That way nothing has to wait for it later.
+    private Task<UnlockItems> unlockItems = Task.Run(() => ReadItems(dataManager, unlockState, ContainerContents.ReadBuiltIn()));
+
+    /// <param name="ListVersion">The version of the <see cref="ContainerContents"/> this was made with.</param>
+    /// <param name="ByName">Every item that unlocks something, by its name in the player's language.</param>
+    /// <param name="Icons">The icons of those items.</param>
+    /// <param name="Contents">What is inside coffers, treasure maps and faded rolls.</param>
+    /// <param name="Maps">The treasure maps among them.</param>
+    private sealed record UnlockItems(
+        int ListVersion, Dictionary<string, List<Item>> ByName, HashSet<uint> Icons, Dictionary<uint, List<RowRef>> Contents, HashSet<uint> Maps);
+
+    private static UnlockItems ReadItems(IDataManager dataManager, IUnlockState unlockState, ContainerContents list)
     {
-        var items = dataManager.GetExcelSheet<Item>().Where(unlockState.IsItemUnlockable).ToList();
+        var contents = ItemContents.Find(dataManager, unlockState, list);
+        var items = dataManager.GetExcelSheet<Item>()
+            .Where(item => unlockState.IsItemUnlockable(item) || contents.ContainsKey(item.RowId))
+            .ToList();
         var byName = items
             .GroupBy(item => CleanName(item.Name.ExtractText()))
             .Where(group => group.Key.Length > 0)
             .ToDictionary(group => group.Key, group => group.ToList());
 
-        return (byName, items.Select(item => (uint)item.Icon).ToHashSet());
-    });
+        return new UnlockItems(list.Version, byName, items.Select(item => (uint)item.Icon).ToHashSet(), contents, list.Maps.Keys.ToHashSet());
+    }
+
+    /// <summary>
+    /// Downloads the list of what coffers can give and uses it if it is newer than the built-in one.
+    /// Until then, and if anything goes wrong, the built-in list stays in use.
+    /// </summary>
+    public async Task LoadNewerListAsync(IFramework framework, IPluginLog log, CancellationToken cancel)
+    {
+        try
+        {
+            var list = await ContainerContents.DownloadAsync(cancel).ConfigureAwait(false);
+            if (list.Version <= (await unlockItems.ConfigureAwait(false)).ListVersion)
+                return;
+
+            var newer = ReadItems(dataManager, unlockState, list);
+
+            // Windows are drawn on the main thread, so only change there what they use.
+            await framework.RunOnFrameworkThread(() =>
+            {
+                if (cancel.IsCancellationRequested)
+                    return;
+
+                unlockItems = Task.FromResult(newer);
+                itemsById.Clear();
+                ForgetCharacter();
+            }).ConfigureAwait(false);
+
+            log.Information($"Using version {list.Version} of the list of coffers from GitHub.");
+        }
+        catch (Exception exception)
+        {
+            // Also ends here when the plugin is turned off during the download. That needs no message.
+            if (!cancel.IsCancellationRequested)
+                log.Information($"Could not load the list of coffers from GitHub, so the built-in one is used: {exception.Message}");
+        }
+    }
+
+    /// <summary>Goes up whenever an answer from here can be different than before.</summary>
+    public int Changes { get; private set; }
 
     /// <summary>Call this when the character logs out. The next one has other things unlocked.</summary>
     public void ForgetCharacter()
     {
         states.Clear();
         unlocked.Clear();
+        Changes++;
     }
 
     /// <summary>
@@ -58,7 +111,11 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
         => iconId != 0 && (!unlockItems.IsCompletedSuccessfully || unlockItems.Result.Icons.Contains(iconId));
 
     /// <summary>Call this when the character unlocked something. Asks the game again about the rest.</summary>
-    public void ForgetNotUnlocked() => states.Clear();
+    public void ForgetNotUnlocked()
+    {
+        states.Clear();
+        Changes++;
+    }
 
     /// <summary>For bags, where the item is known.</summary>
     /// <param name="itemId">The item in the slot, or 0 for an empty slot.</param>
@@ -68,20 +125,51 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
         if (itemId == 0 || shownIconId == 0)
             return ItemState.Other;
 
-        if (!itemsById.TryGetValue(itemId, out var known))
-        {
-            known = dataManager.GetExcelSheet<Item>().TryGetRow(itemId, out var row) && unlockState.IsItemUnlockable(row)
-                ? row
-                : null;
-            itemsById.Add(itemId, known);
-        }
-
-        if (known is not { } item)
+        if (GetItem(itemId) is not { } item)
             return ItemState.Other;
 
         // Safety net: if the slot shows another icon than the item we looked up, we have the
         // wrong item (for example while a bag is being sorted). No check mark beats a wrong one.
         return item.Icon == shownIconId ? GetState(item) : ItemState.Other;
+    }
+
+    /// <summary>For counting, where nothing is on screen.</summary>
+    public ItemState GetState(uint itemId) => GetItem(itemId) is { } item ? GetState(item) : ItemState.Other;
+
+    /// <summary>The item if it unlocks something, otherwise null.</summary>
+    private Item? GetItem(uint itemId)
+    {
+        if (itemsById.TryGetValue(itemId, out var known))
+            return known;
+
+        if (dataManager.GetExcelSheet<Item>().TryGetRow(itemId, out var row))
+        {
+            if (unlockState.IsItemUnlockable(row))
+                known = row;
+            else if (!unlockItems.IsCompletedSuccessfully)
+                return null; // it could still be a coffer or a faded roll, so ask again next time
+            else if (unlockItems.Result.Contents.ContainsKey(itemId))
+                known = row;
+        }
+
+        itemsById.Add(itemId, known);
+        return known;
+    }
+
+    /// <summary>For coffers, treasure maps and faded rolls: what they can give, but isn't unlocked yet.</summary>
+    /// <returns>The names in the player's language, and how many things there are in total. Empty for other items.</returns>
+    public (List<string> Names, int Total) GetMissing(uint itemId)
+    {
+        if (!unlockItems.IsCompletedSuccessfully || !unlockItems.Result.Contents.TryGetValue(itemId, out var contents))
+            return ([], 0);
+
+        var names = contents
+            .Where(thing => !unlockState.IsRowRefUnlocked(thing))
+            .Select(thing => CleanName(thing.GetValueOrDefault<Item>()?.Name.ExtractText() ?? string.Empty))
+            .Order(StringComparer.CurrentCulture)
+            .ToList();
+
+        return (names, contents.Count);
     }
 
     private ItemState GetState(Item item)
@@ -104,6 +192,10 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     // Dalamud answers this from the game's own unlock data. Only for items that unlock something.
     private ItemState AskGame(Item item)
     {
+        // Coffers, treasure maps and faded rolls count as unlocked once everything they can give is unlocked.
+        if (unlockItems.IsCompletedSuccessfully && unlockItems.Result.Contents.TryGetValue(item.RowId, out var contents))
+            return contents.TrueForAll(unlockState.IsRowRefUnlocked) ? ItemState.Unlocked : ItemState.NotUnlocked;
+
         if (unlockState.IsItemUnlocked(item))
             return ItemState.Unlocked;
 
@@ -132,6 +224,13 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
             .SelectMany(entry => entry.Value)
             .ToList();
     }
+
+    /// <summary>Whether this is a treasure map. Needs <see cref="KnowsNames"/>.</summary>
+    public bool IsMap(uint itemId) => unlockItems.Result.Maps.Contains(itemId);
+
+    /// <summary>Whether these are coffers, treasure maps or faded rolls. Needs <see cref="KnowsNames"/>.</summary>
+    public bool HaveContents(List<Item> items)
+        => items.Count > 0 && items.TrueForAll(item => unlockItems.Result.Contents.ContainsKey(item.RowId));
 
     /// <summary>Should several items fit a name, this only gives an answer that is true for all of them.</summary>
     public ItemState GetState(List<Item> items)

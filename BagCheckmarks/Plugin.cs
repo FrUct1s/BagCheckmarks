@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Game.Command;
@@ -44,7 +45,12 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     // The links in the reply to a wrong command. The key is what a click runs, for example "border green".
     private readonly Dictionary<string, DalamudLinkPayload> commandLinks = [];
+    private readonly BagCounter bagCounter;
+    private readonly MissingTooltip missingTooltip;
     private readonly ServerInfoBar serverInfoBar;
+
+    // Stops the download of the list when the plugin is turned off.
+    private readonly CancellationTokenSource stopping = new();
 
     // The game windows that have our marks. The key is the window's address in memory.
     private readonly Dictionary<nint, MarkedWindow> windows = [];
@@ -61,6 +67,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
         IDataManager dataManager,
         IDtrBar dtrBar,
         IFramework framework,
+        IGameGui gameGui,
+        IGameInventory inventory,
         INotificationManager notifications,
         IPluginLog log,
         ITextureProvider textures,
@@ -83,7 +91,9 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         settingsWindow = new SettingsWindow(settings, pluginInterface);
         windowSystem.AddWindow(settingsWindow);
+        missingTooltip = new MissingTooltip(gameGui, unlocks, settings);
         pluginInterface.UiBuilder.Draw += windowSystem.Draw;
+        pluginInterface.UiBuilder.Draw += missingTooltip.Draw;
         pluginInterface.UiBuilder.OpenConfigUi += settingsWindow.Toggle;
         pluginInterface.UiBuilder.OpenMainUi += settingsWindow.Toggle;
         commands.AddHandler(ChatCommands.LongName, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}", });
@@ -93,7 +103,10 @@ public sealed unsafe class Plugin : IDalamudPlugin
         AddCommandLinks("border", ChatCommands.OnOffAndColors);
         AddCommandLinks("shops", ChatCommands.OnOff);
         AddCommandLinks("market", ChatCommands.OnOff);
-        serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings, PrintState);
+        bagCounter = new BagCounter(inventory, clientState, unlocks);
+        serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings, PrintState, bagCounter);
+
+        _ = unlocks.LoadNewerListAsync(framework, log, stopping.Token);
 
         clientState.Logout += OnLogout;
         unlockState.Unlock += OnUnlock;
@@ -108,6 +121,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        stopping.Cancel();
         addonLifecycle.UnregisterListener(OnDrawBag, OnDrawList, OnClose);
         clientState.Logout -= OnLogout;
         unlockState.Unlock -= OnUnlock;
@@ -115,7 +129,9 @@ public sealed unsafe class Plugin : IDalamudPlugin
         commands.RemoveHandler(ChatCommands.Name);
         chat.RemoveChatLinkHandler();
         serverInfoBar.Dispose();
+        bagCounter.Dispose();
         pluginInterface.UiBuilder.Draw -= windowSystem.Draw;
+        pluginInterface.UiBuilder.Draw -= missingTooltip.Draw;
         pluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
         pluginInterface.UiBuilder.OpenMainUi -= settingsWindow.Toggle;
 
@@ -226,9 +242,15 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private void OpenSettings() => settingsWindow.IsOpen = true;
 
-    private void OnLogout(int type, int code) => unlocks.ForgetCharacter();
+    private void OnLogout(int type, int code)
+    {
+        unlocks.ForgetCharacter();
+    }
 
-    private void OnUnlock(RowRef thing) => unlocks.ForgetNotUnlocked();
+    private void OnUnlock(RowRef thing)
+    {
+        unlocks.ForgetNotUnlocked();
+    }
 
     /// <summary>Tells the player what is new. Dalamud decides where on the screen it appears.</summary>
     private void ShowChangelog(INotificationManager notifications)

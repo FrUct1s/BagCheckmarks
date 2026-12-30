@@ -13,5 +13,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": true,
-  "Changelog": "- New settings window with 1/0 switches and four themes: golden, green, rainbow and Dalamud. Choose one with the round buttons at the top right"
+  "Changelog": "- New settings window with 1/0 switches and four themes: Dalamud, golden, green and rainbow. Choose one with the round buttons at the top right\n- Coffers, treasure maps, Triple Triad card packs and faded orchestrion rolls are marked too: a border while they can give something new, a check mark once you have everything\n- Hover over one of them to see what you're still missing\n- The Server Info Bar entry can count the items in your bags that you can still unlock"
 }

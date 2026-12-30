@@ -24,7 +24,7 @@ internal sealed class SettingsWindow : Window
     // Where the round part of each switch is: 0 is off, 1 is on, in between it slides.
     private readonly Dictionary<string, float> slides = [];
 
-    private Theme theme = Theme.Get(WindowTheme.Golden);
+    private Theme theme = Theme.Get(WindowTheme.Dalamud);
     private int pushedColors;
 
     // The inner width of a group of settings.
@@ -83,12 +83,22 @@ internal sealed class SettingsWindow : Window
                 Change(() => settings.ShowInShops = !settings.ShowInShops);
             ShowCommandsOnHover("shops", "s", ChatCommands.OnOff);
 
-            if (Switch("On the market board", settings.ShowOnMarketBoard, "Border only, the game has its own check marks"))
+            if (Switch("On the market board", settings.ShowOnMarketBoard, "Border, and check marks where the game has none"))
                 Change(() => settings.ShowOnMarketBoard = !settings.ShowOnMarketBoard);
             ShowCommandsOnHover("market", "m", ChatCommands.OnOff);
 
             if (Switch("Server Info Bar", settings.ShowInServerInfoBar, "Left click: next color, right click: settings"))
                 Change(() => settings.ShowInServerInfoBar = !settings.ShowInServerInfoBar);
+
+            if (settings.ShowInServerInfoBar
+                && Switch("Count in the Server Info Bar", settings.ShowCountInServerInfoBar, "Items in your bags that you can still unlock"))
+                Change(() => settings.ShowCountInServerInfoBar = !settings.ShowCountInServerInfoBar);
+        });
+
+        DrawCard(() =>
+        {
+            if (Switch("List what's missing", settings.ShowMissingOnHover, "When you hover over coffers, maps and faded rolls"))
+                Change(() => settings.ShowMissingOnHover = !settings.ShowMissingOnHover);
         });
     }
 

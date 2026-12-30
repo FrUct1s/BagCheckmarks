@@ -11,7 +11,7 @@ namespace BagCheckmarks;
 
 /// <summary>
 /// The optional entry in the server info bar, next to the clock: a check mark and a border in their colors.
-/// Left click goes to the next color, right click opens the settings.
+/// If wanted, also how many items in the bags can still be unlocked. Left click goes to the next color, right click opens the settings.
 /// </summary>
 internal sealed unsafe class ServerInfoBar : IDisposable
 {
@@ -26,21 +26,23 @@ internal sealed unsafe class ServerInfoBar : IDisposable
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly Action openSettings;
     private readonly Action<string, bool, MarkColor?> printState;
+    private readonly BagCounter counter;
     private readonly IDtrBarEntry entry;
 
     // When the mouse came onto the entry. Null while it is somewhere else.
     private long? hoveredSince;
 
     // What the entry shows right now, to change the text only when something is different.
-    private (bool, MarkColor, bool, MarkColor, bool, bool, int)? shown;
+    private (bool, MarkColor, bool, MarkColor, bool, bool, int, int)? shown;
 
     public ServerInfoBar(IDtrBar bar, Settings settings, IDalamudPluginInterface pluginInterface, Action openSettings,
-        Action<string, bool, MarkColor?> printState)
+        Action<string, bool, MarkColor?> printState, BagCounter counter)
     {
         this.settings = settings;
         this.pluginInterface = pluginInterface;
         this.openSettings = openSettings;
         this.printState = printState;
+        this.counter = counter;
 
         entry = bar.Get("BagCheckmarks");
         entry.Shown = false;
@@ -61,14 +63,15 @@ internal sealed unsafe class ServerInfoBar : IDisposable
             return;
 
         var step = GetStep();
+        var count = settings.ShowCountInServerInfoBar ? counter.Count : 0;
         var now = (settings.ShowCheckMark, settings.Color, settings.ShowGlow, settings.GlowColor,
-            settings.ShowInShops, settings.ShowOnMarketBoard, step);
+            settings.ShowInShops, settings.ShowOnMarketBoard, step, count);
         if (now == shown)
             return;
 
         shown = now;
-        entry.Text = GetText(step);
-        entry.Tooltip = GetTooltip();
+        entry.Text = GetText(step, count);
+        entry.Tooltip = GetTooltip(count);
     }
 
     /// <summary>How far the rainbow has moved. It stays at 0 until the mouse was on the entry for a while.</summary>
@@ -97,7 +100,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
         return mouse.X >= min.X && mouse.X < max.X && mouse.Y >= min.Y && mouse.Y < max.Y;
     }
 
-    private SeString GetText(int step)
+    private SeString GetText(int step, int count)
     {
         var text = new SeStringBuilder();
 
@@ -105,7 +108,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
         text.PushEdgeColorBgra(0xFF000000);
         text.AppendColored("✓", Move(ColoredText.Get(settings.ShowCheckMark, settings.Color), step));
         text.Append(" ");
-        text.AppendColored("□", Move(ColoredText.Get(settings.ShowGlow, settings.GlowColor), step + BorderAhead));
+        text.AppendColored(count > 0 ? $"□ {count}" : "□", Move(ColoredText.Get(settings.ShowGlow, settings.GlowColor), step + BorderAhead));
         text.PopEdgeColor();
         return SeString.Parse(text.ToArray());
     }
@@ -113,8 +116,14 @@ internal sealed unsafe class ServerInfoBar : IDisposable
     /// <summary>The one color a symbol has after so many steps.</summary>
     private static TextColor[] Move(TextColor[] colors, int step) => [colors[step % colors.Length]];
 
-    private SeString GetTooltip()
-        => SeString.Parse(new SeStringBuilder().AppendStates(settings).Append("Left click: next color, right click: settings").ToArray());
+    private SeString GetTooltip(int count)
+    {
+        var text = new SeStringBuilder().AppendStates(settings);
+        if (count > 0)
+            text.Append($"In your bags, still to unlock: {count}").AppendNewLine();
+
+        return SeString.Parse(text.Append("Left click: next color, right click: settings").ToArray());
+    }
 
     private void OnClick(DtrInteractionEvent click)
     {

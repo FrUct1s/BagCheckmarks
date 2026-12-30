@@ -30,12 +30,18 @@ public sealed class Settings : IPluginConfiguration
     /// <summary>Whether shop windows get check marks and borders too.</summary>
     public bool ShowInShops { get; set; } = true;
 
-    /// <summary>Whether the market board gets borders too. The game has its own check marks there.</summary>
+    /// <summary>Whether the market board gets marks too. The game has its own check marks for most items there.</summary>
     public bool ShowOnMarketBoard { get; set; } = true;
 
     /// <summary>Whether the server info bar shows a check mark and a border in the chosen colors.</summary>
     public bool ShowInServerInfoBar { get; set; }
 
+    /// <summary>Whether that entry also counts the items in the bags that could still be unlocked.</summary>
+    public bool ShowCountInServerInfoBar { get; set; } = true;
+
+    /// <summary>Whether hovering over a coffer, treasure map or faded roll shows what is still missing from it.</summary>
+    public bool ShowMissingOnHover { get; set; } = true;
+
     /// <summary>How the settings window looks.</summary>
-    public WindowTheme Theme { get; set; } = WindowTheme.Golden;
+    public WindowTheme Theme { get; set; } = WindowTheme.Dalamud;
 }
