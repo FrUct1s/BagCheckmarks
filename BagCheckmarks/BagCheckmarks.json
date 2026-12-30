@@ -13,5 +13,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": true,
-  "Changelog": "- Server Info Bar entry (optional): left click for the next color, right click for the settings\n- Check marks can be turned off, also with /bagc check off\n- /bagc status shows all settings\n- Short commands, such as /bagc b g for a green border. Hover over a setting to see them all\n- Chat messages only show what changed. Click [BAGC] for the settings\n- A wrong command lists all commands with clickable options"
+  "Changelog": "- New settings window with 1/0 switches and four themes: golden, green, rainbow and Dalamud. Choose one with the round buttons at the top right"
 }
