@@ -63,7 +63,7 @@ try {
     Invoke-Git switch --quiet testing
     Invoke-Git merge --quiet --ff-only origin/testing
     if (Invoke-Git log --oneline origin/testing..testing) {
-        throw 'The testing branch has commits that are not on GitHub yet. Press Sync Changes, wait for the testing version and test it first.'
+        throw 'The testing branch has commits that are not on GitHub yet. Press Sync Changes, wait for the testing version and run this task again.'
     }
     if (Invoke-Git log --oneline origin/main..main) {
         throw 'The main branch has commits that are not on GitHub yet. Push them first.'
@@ -77,16 +77,12 @@ try {
 
     # The workflow refuses the release in this case, so find out now.
     if (Invoke-Git diff --name-only "v$version" testing '--' 'BagCheckmarks/*.cs' 'BagCheckmarks/*.csproj') {
-        throw "The code changed after testing version $version was built. Run the task 'New testing version' and test that one."
+        throw "The code changed after testing version $version was built. Run the task 'New testing version' first."
     }
 
-    # ---- Ask once ----
+    # ---- Show what is released ----
     Write-Host "`nVersion:   $version"
     Write-Host "Changelog: $((ConvertFrom-Json (Read-Text 'BagCheckmarks/BagCheckmarks.json')).Changelog)`n"
-    if ((Read-Host "Have you tested $version in the game? Type yes to release it to everyone").Trim() -ne 'yes') {
-        Write-Host 'Nothing was released.'
-        exit 0
-    }
 
     # ---- Release ----
     Invoke-Git switch --quiet main
