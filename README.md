@@ -15,7 +15,7 @@
 A small **[Dalamud](https://github.com/goatcorp/Dalamud)** plugin for Final Fantasy XIV. It puts the game's own **golden check mark** on every item in your bags and in shops that your character has **already obtained or registered**, and a **softly glowing border** around those it **doesn't have yet**. So you can see at a glance what you no longer need and what is still missing.
 
 > [!NOTE]
-> **Written by AI:** this plugin, including its code, icon and documentation, was written by Claude, Anthropic's AI model, at the request of **[FrUct1s](https://github.com/FrUct1s)**.
+> **AI ([Pair](https://ai-declaration.md/)):** **[FrUct1s](https://github.com/FrUct1s)** and Claude create the code together. Images/Icons are generated.
 
 <p align="center">
   <img src="images/overview.png" alt="Check marks and borders in golden, green and rainbow, in bags and on the market board">
