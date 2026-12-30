@@ -3,7 +3,7 @@
 # Your uncommitted code changes stay as they are and belong to the new version.
 
 $ErrorActionPreference = 'Stop'
-Set-Location (Split-Path $PSScriptRoot)
+Set-Location (Join-Path $PSScriptRoot '../..')
 
 $project = Join-Path $PWD 'BagCheckmarks/BagCheckmarks.csproj'
 $manifest = Join-Path $PWD 'BagCheckmarks/BagCheckmarks.json'
