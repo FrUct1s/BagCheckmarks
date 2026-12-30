@@ -83,17 +83,20 @@ try {
     # ---- Show what is released ----
     Write-Host "`nVersion:   $version"
     Write-Host "Changelog: $((ConvertFrom-Json (Read-Text 'BagCheckmarks/BagCheckmarks.json')).Changelog)`n"
+	$message = Read-Host "Commit message for main (Enter = Release $version)"
+    if (-not $message) { $message = "Release $version" }
 
     # ---- Release ----
     Invoke-Git switch --quiet main
     $mainBefore = Invoke-Git rev-parse HEAD
     Invoke-Git merge --quiet --ff-only origin/main
-    Invoke-Git merge --quiet --no-edit testing
+    Invoke-Git merge --quiet --no-ff --no-commit testing
 
     $downloads = ($releases | ForEach-Object { $_.assets } | Where-Object { $_.name -eq 'latest.zip' } |
         Measure-Object download_count -Sum).Sum
     Update-RepoJson $version $downloads
-    Invoke-Git commit --quiet -m "Point repo.json to $version" '--' repo.json
+    Invoke-Git add repo.json
+    Invoke-Git commit --quiet -m $message
     Invoke-Git push --quiet origin main
     $pushed = $true
 
