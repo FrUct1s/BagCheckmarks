@@ -69,9 +69,14 @@ internal sealed unsafe class BagWindow : MarkedWindow
             var state = hasPage && unlocks.CanBeMarked(iconId) ? unlocks.GetState(page.GetItemId(slot.Number), iconId) : ItemState.Other;
 
             if (state == ItemState.Unlocked && settings.ShowCheckMark)
-                slot.CheckMark.ShowCheckMarkTopRight(
-                    new IconArea(node->X + iconNode->X, node->Y + iconNode->Y, iconNode->Width, iconNode->Height),
-                    settings.Color);
+            {
+                // The item count is at the bottom right, so only go there if there is none.
+                var area = new IconArea(node->X + iconNode->X, node->Y + iconNode->Y, iconNode->Width, iconNode->Height);
+                if (ShowsCount(icon))
+                    slot.CheckMark.ShowBagCheckMarkTopRight(area, settings.Color);
+                else
+                    slot.CheckMark.ShowBagCheckMarkBottomRight(area, settings.Color);
+            }
             else
                 slot.CheckMark.Hide();
 
@@ -124,6 +129,23 @@ internal sealed unsafe class BagWindow : MarkedWindow
         }
 
         return null;
+    }
+
+    /// <summary>Whether the player can see an item count on this icon.</summary>
+    private static bool ShowsCount(AtkComponentIcon* icon)
+    {
+        if (icon->QuantityText == null || icon->QuantityText->NodeText.IsEmpty)
+            return false;
+
+        // The text can be hidden together with the part it belongs to.
+        var owner = (AtkResNode*)icon->OwnerNode;
+        for (var part = (AtkResNode*)icon->QuantityText; part != null && part != owner; part = part->ParentNode)
+        {
+            if (!part->IsVisible())
+                return false;
+        }
+
+        return true;
     }
 
     private static bool Contains(AtkResNode* part, AtkResNode* node)

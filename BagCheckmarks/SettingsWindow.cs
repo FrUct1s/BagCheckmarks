@@ -97,7 +97,7 @@ internal sealed class SettingsWindow : Window
 
         DrawCard(() =>
         {
-            if (Switch("List what's missing", settings.ShowMissingOnHover, "When you hover over coffers, maps and faded rolls"))
+            if (Switch("List what's missing", settings.ShowMissingOnHover, "When you hover over coffers, maps, vouchers and so on"))
                 Change(() => settings.ShowMissingOnHover = !settings.ShowMissingOnHover);
         });
     }

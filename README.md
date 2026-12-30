@@ -30,7 +30,9 @@ Items that unlock something once: **minions**, **mounts**, **emotes**, **orchest
 
 The game doesn't say what coffers and maps contain, so this comes from a [list](BagCheckmarks/Contents.json) made with the [FFXIV wiki](https://ffxiv.consolegameswiki.com), [Teamcraft](https://ffxivteamcraft.com) and [Garland Tools](https://www.garlandtools.org). It is built into the plugin, which also downloads the newest one from this repository when it starts.
 
-- **Already have it:** the item gets a **check mark**.
+**Exchange items** such as totems, vouchers, potsherds, certificates and event tokens get the check mark once you have everything that shops give for them and that can be unlocked. Hovering also works for currencies such as bicolor gemstones, MGP and scrips. This comes from the game's own shop data.
+
+- **Already have it:** the item gets a **check mark**, at the bottom right of the icon. In bags it moves to the top right if the item shows a count.
 - **Don't have it yet:** it gets a **glowing border**.
 
 ## Where it works
@@ -40,7 +42,7 @@ The game doesn't say what coffers and maps contain, so this comes from a [list](
 - **Retainer inventory**, in both layouts
 - **Free company chest**
 - **Shops:** gil, item exchange, tomestone and other currency, scrip, grand company and company credit shops
-- **Market board:** the border in the search results, and check marks only on treasure maps, coffers, card packs and faded rolls, because the game shows its own on everything else
+- **Market board:** the border in the search results, and check marks only on treasure maps, coffers, card packs, faded rolls and exchange items, because the game shows its own on everything else
 
 > [!TIP]
 > **The plugin only reads and draws.** It never uses, buys, moves, sells or discards an item.
@@ -53,7 +55,7 @@ Type `/bagcheckmarks` (`/bagc`), or press the gear in the plugin installer.
 - **Glowing border:** on (default) or off, in <img src="images/golden.svg" height="20" align="absmiddle" alt="golden">, <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow"> (default)
 - **Shops** and **market board:** on (default) or off
 - **Server Info Bar:** on or off (default). Shows ✓ □ in your colors. Left click for the next color, right click for the settings. It can also count the items in your bags that you can still unlock, for example ✓ □ 3.
-- **List what's missing:** on (default) or off. Shows what a coffer, treasure map or faded roll can still give you when you hover over it.
+- **List what's missing:** on (default) or off. Shows what a coffer, treasure map, faded roll, exchange item or currency can still give you when you hover over it.
 - **Theme:** the round buttons at the top right change the look of the settings window: golden, green, rainbow or Dalamud (default), which uses your own Dalamud style.
 - **Chat commands:** hover over a setting to see its commands, for example `/bagc border green` or short `/bagc b g`. `/bagc status` shows all settings.
 

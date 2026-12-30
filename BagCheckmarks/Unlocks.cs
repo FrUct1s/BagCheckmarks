@@ -38,14 +38,21 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     /// <param name="ListVersion">The version of the <see cref="ContainerContents"/> this was made with.</param>
     /// <param name="ByName">Every item that unlocks something, by its name in the player's language.</param>
     /// <param name="Icons">The icons of those items.</param>
-    /// <param name="Contents">What is inside coffers, treasure maps and faded rolls.</param>
-    /// <param name="Maps">The treasure maps among them.</param>
+    /// <param name="Contents">What coffers, treasure maps and faded rolls can give, and what the rest can be exchanged for.</param>
+    /// <param name="Indirect">The treasure maps and exchange items among them, which give nothing right away.</param>
     private sealed record UnlockItems(
-        int ListVersion, Dictionary<string, List<Item>> ByName, HashSet<uint> Icons, Dictionary<uint, List<RowRef>> Contents, HashSet<uint> Maps);
+        int ListVersion, Dictionary<string, List<Item>> ByName, HashSet<uint> Icons, Dictionary<uint, List<RowRef>> Contents, HashSet<uint> Indirect);
 
     private static UnlockItems ReadItems(IDataManager dataManager, IUnlockState unlockState, ContainerContents list)
     {
         var contents = ItemContents.Find(dataManager, unlockState, list);
+        var indirect = list.Maps.Keys.ToHashSet();
+        foreach (var (item, things) in ItemContents.FindExchanges(dataManager, unlockState))
+        {
+            if (contents.TryAdd(item, things))
+                indirect.Add(item);
+        }
+
         var items = dataManager.GetExcelSheet<Item>()
             .Where(item => unlockState.IsItemUnlockable(item) || contents.ContainsKey(item.RowId))
             .ToList();
@@ -54,7 +61,7 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
             .Where(group => group.Key.Length > 0)
             .ToDictionary(group => group.Key, group => group.ToList());
 
-        return new UnlockItems(list.Version, byName, items.Select(item => (uint)item.Icon).ToHashSet(), contents, list.Maps.Keys.ToHashSet());
+        return new UnlockItems(list.Version, byName, items.Select(item => (uint)item.Icon).ToHashSet(), contents, indirect);
     }
 
     /// <summary>
@@ -147,7 +154,7 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
             if (unlockState.IsItemUnlockable(row))
                 known = row;
             else if (!unlockItems.IsCompletedSuccessfully)
-                return null; // it could still be a coffer or a faded roll, so ask again next time
+                return null; // it could still be a coffer or an exchange item, so ask again next time
             else if (unlockItems.Result.Contents.ContainsKey(itemId))
                 known = row;
         }
@@ -156,7 +163,7 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
         return known;
     }
 
-    /// <summary>For coffers, treasure maps and faded rolls: what they can give, but isn't unlocked yet.</summary>
+    /// <summary>For coffers, treasure maps, faded rolls and exchange items: what they can give, but isn't unlocked yet.</summary>
     /// <returns>The names in the player's language, and how many things there are in total. Empty for other items.</returns>
     public (List<string> Names, int Total) GetMissing(uint itemId)
     {
@@ -192,7 +199,7 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     // Dalamud answers this from the game's own unlock data. Only for items that unlock something.
     private ItemState AskGame(Item item)
     {
-        // Coffers, treasure maps and faded rolls count as unlocked once everything they can give is unlocked.
+        // Coffers, treasure maps, faded rolls and exchange items count as unlocked once everything they can give is unlocked.
         if (unlockItems.IsCompletedSuccessfully && unlockItems.Result.Contents.TryGetValue(item.RowId, out var contents))
             return contents.TrueForAll(unlockState.IsRowRefUnlocked) ? ItemState.Unlocked : ItemState.NotUnlocked;
 
@@ -200,8 +207,10 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
             return ItemState.Unlocked;
 
         // The game only knows about soul shards while you are in the Occult Crescent.
-        return item.ItemAction.Value.Action.RowId == SoulShardAction ? ItemState.Other : ItemState.NotUnlocked;
+        return IsSoulShard(item) ? ItemState.Other : ItemState.NotUnlocked;
     }
+
+    public static bool IsSoulShard(Item item) => item.ItemAction.ValueNullable?.Action.RowId == SoulShardAction;
 
     /// <summary>False for a moment after the plugin starts, until all item names are read.</summary>
     public bool KnowsNames => unlockItems.IsCompletedSuccessfully;
@@ -225,10 +234,10 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
             .ToList();
     }
 
-    /// <summary>Whether this is a treasure map. Needs <see cref="KnowsNames"/>.</summary>
-    public bool IsMap(uint itemId) => unlockItems.Result.Maps.Contains(itemId);
+    /// <summary>Whether this is a treasure map or exchange item. Needs <see cref="KnowsNames"/>.</summary>
+    public bool IsIndirect(uint itemId) => unlockItems.Result.Indirect.Contains(itemId);
 
-    /// <summary>Whether these are coffers, treasure maps or faded rolls. Needs <see cref="KnowsNames"/>.</summary>
+    /// <summary>Whether these are coffers, treasure maps, faded rolls or exchange items. Needs <see cref="KnowsNames"/>.</summary>
     public bool HaveContents(List<Item> items)
         => items.Count > 0 && items.TrueForAll(item => unlockItems.Result.Contents.ContainsKey(item.RowId));
 

@@ -61,8 +61,8 @@ internal sealed class BagCounter : IDisposable
         {
             foreach (var item in inventory.GetInventoryItems(bag))
             {
-                // Treasure maps only lead to a chance, so they aren't something to unlock right away.
-                if (!item.IsEmpty && !unlocks.IsMap(item.BaseItemId) && unlocks.GetState(item.BaseItemId) == ItemState.NotUnlocked)
+                // Treasure maps and exchange items aren't something to unlock right away.
+                if (!item.IsEmpty && !unlocks.IsIndirect(item.BaseItemId) && unlocks.GetState(item.BaseItemId) == ItemState.NotUnlocked)
                     found.Add(item.BaseItemId);
             }
         }

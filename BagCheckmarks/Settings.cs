@@ -39,7 +39,7 @@ public sealed class Settings : IPluginConfiguration
     /// <summary>Whether that entry also counts the items in the bags that could still be unlocked.</summary>
     public bool ShowCountInServerInfoBar { get; set; } = true;
 
-    /// <summary>Whether hovering over a coffer, treasure map or faded roll shows what is still missing from it.</summary>
+    /// <summary>Whether hovering over a coffer, treasure map, faded roll or exchange item shows what is still missing.</summary>
     public bool ShowMissingOnHover { get; set; } = true;
 
     /// <summary>How the settings window looks.</summary>

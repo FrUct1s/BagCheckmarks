@@ -96,7 +96,7 @@ internal sealed unsafe class ListWindow : MarkedWindow
         && (settings.ShowCheckMark || settings.ShowGlow);
 
     /// <summary>
-    /// The market board has the game's own check marks, except on coffers, treasure maps and faded rolls.
+    /// The market board has the game's own check marks, except on coffers, treasure maps, faded rolls and exchange items.
     /// </summary>
     private bool NeedsCheckMark(Row row)
         => !isMarketBoard || (row.Items is { } items && unlocks.HaveContents(items));

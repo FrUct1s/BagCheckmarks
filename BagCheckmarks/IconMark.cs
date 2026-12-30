@@ -17,10 +17,11 @@ internal sealed unsafe class IconMark
     // The images have a soft glow around the mark, so they are placed a bit further out
     // than where the mark itself should be.
 
-    // Bags: the mark is just inside the top right corner of the icon.
-    // From that corner to the top left corner of our image.
-    private const float TopRightX = -24;
-    private const float TopRightY = -2;
+    // Bags: the mark is just inside the right corner of the icon, at the top if the item count is
+    // at the bottom. From that corner to the top left corner of our image.
+    private const float BagX = -24;
+    private const float BagTopY = -2;
+    private const float BagBottomY = -22;
 
     // Shops: where the market board has it, at the bottom of the icon and slightly past its
     // right edge. From the bottom right corner of the icon to the top left corner of our image.
@@ -64,8 +65,12 @@ internal sealed unsafe class IconMark
     public AtkResNode* Node => (AtkResNode*)node;
 
     /// <summary>Shows a check mark in the top right corner of an icon, for bags.</summary>
-    public void ShowCheckMarkTopRight(IconArea icon, MarkColor color)
-        => ShowCheckMark(icon.X + icon.Width + TopRightX, icon.Y + TopRightY, color);
+    public void ShowBagCheckMarkTopRight(IconArea icon, MarkColor color)
+        => ShowCheckMark(icon.X + icon.Width + BagX, icon.Y + BagTopY, color);
+
+    /// <summary>Shows a check mark in the bottom right corner of an icon, for bags.</summary>
+    public void ShowBagCheckMarkBottomRight(IconArea icon, MarkColor color)
+        => ShowCheckMark(icon.X + icon.Width + BagX, icon.Y + icon.Height + BagBottomY, color);
 
     /// <summary>Shows a check mark in the bottom right corner of an icon, for lists.</summary>
     public void ShowCheckMarkBottomRight(IconArea icon, MarkColor color)
