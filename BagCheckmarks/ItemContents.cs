@@ -6,6 +6,11 @@ using Lumina.Excel.Sheets;
 
 namespace BagCheckmarks;
 
+/// <summary>Something that a coffer, treasure map, faded roll or exchange item can give.</summary>
+/// <param name="Thing">What it gives.</param>
+/// <param name="Price">How many a shop wants for it, or 0 if it doesn't come from a shop.</param>
+internal readonly record struct ItemContent(RowRef Thing, uint Price = 0);
+
 /// <summary>
 /// Items that don't unlock anything themselves, but give something that does: faded orchestrion rolls, which are
 /// crafted into orchestrion rolls, coffers, sacks, card packs and treasure maps, and everything that can be
@@ -29,9 +34,9 @@ internal static class ItemContents
 
     /// <summary>Goes through the game's data, which takes a moment.</summary>
     /// <returns>For each coffer, treasure map and faded roll, everything it can give.</returns>
-    public static Dictionary<uint, List<RowRef>> Find(IDataManager dataManager, IUnlockState unlockState, ContainerContents list)
+    public static Dictionary<uint, List<ItemContent>> Find(IDataManager dataManager, IUnlockState unlockState, ContainerContents list)
     {
-        var contents = new Dictionary<uint, List<RowRef>>();
+        var contents = new Dictionary<uint, List<ItemContent>>();
         var allItems = dataManager.GetExcelSheet<Item>();
 
         foreach (var recipe in dataManager.GetExcelSheet<Recipe>())
@@ -42,7 +47,7 @@ internal static class ItemContents
             foreach (var ingredient in recipe.Ingredient)
             {
                 if (ingredient.ValueNullable is { } item && IsFadedRoll(item))
-                    Add(contents, item.RowId, (RowRef)recipe.ItemResult);
+                    Add(contents, item.RowId, new ItemContent((RowRef)recipe.ItemResult));
             }
         }
 
@@ -54,7 +59,7 @@ internal static class ItemContents
                 if (contents.TryGetValue(number, out var rolls))
                     rolls.ForEach(roll => Add(contents, container, roll));
                 else if (allItems.TryGetRow(number, out var item) && unlockState.IsItemUnlockable(item))
-                    Add(contents, container, RowRef.Create<Item>(dataManager.Excel, number));
+                    Add(contents, container, new ItemContent(RowRef.Create<Item>(dataManager.Excel, number)));
             }
         }
 
@@ -66,7 +71,7 @@ internal static class ItemContents
     /// so unlike for coffers, this needs no list.
     /// </summary>
     /// <returns>For each item and currency, everything it can be exchanged for that unlocks something.</returns>
-    public static Dictionary<uint, List<RowRef>> FindExchanges(IDataManager dataManager, IUnlockState unlockState)
+    public static Dictionary<uint, List<ItemContent>> FindExchanges(IDataManager dataManager, IUnlockState unlockState)
     {
         var allItems = dataManager.GetExcelSheet<Item>();
         var tomestones = new Dictionary<uint, uint>();
@@ -76,8 +81,8 @@ internal static class ItemContents
                 tomestones[tomestone.Tomestones.RowId] = tomestone.Item.RowId;
         }
 
-        var always = new Dictionary<uint, List<RowRef>>();
-        var duringEvents = new Dictionary<uint, List<RowRef>>();
+        var always = new Dictionary<uint, List<ItemContent>>();
+        var duringEvents = new Dictionary<uint, List<ItemContent>>();
 
         foreach (var shop in dataManager.GetExcelSheet<SpecialShop>())
         {
@@ -96,7 +101,7 @@ internal static class ItemContents
                     foreach (var cost in offer.ItemCosts)
                     {
                         if (cost.CurrencyCost > 0 && FindCost(cost.ItemCost.RowId, cost.CostType) is var id && id != 0)
-                            Add(exchanges, id, RowRef.Create<Item>(dataManager.Excel, item.RowId));
+                            Add(exchanges, id, new ItemContent(RowRef.Create<Item>(dataManager.Excel, item.RowId), cost.CurrencyCost));
                     }
                 }
             }
@@ -119,14 +124,17 @@ internal static class ItemContents
         };
     }
 
-    private static void Add(Dictionary<uint, List<RowRef>> contents, uint item, RowRef thing)
+    private static void Add(Dictionary<uint, List<ItemContent>> contents, uint item, ItemContent content)
     {
         if (!contents.TryGetValue(item, out var things))
             contents.Add(item, things = []);
 
         // A coffer can have an orchestrion roll and its faded version, and several shops can offer the same thing.
-        if (!things.Exists(known => known.RowId == thing.RowId))
-            things.Add(thing);
+        var known = things.FindIndex(other => other.Thing.RowId == content.Thing.RowId);
+        if (known < 0)
+            things.Add(content);
+        else if (content.Price < things[known].Price)
+            things[known] = content; // the cheapest shop
     }
 
     // Blank rolls are an ingredient too, but have a higher item level.

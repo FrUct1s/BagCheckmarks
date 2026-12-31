@@ -13,5 +13,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": true,
-  "Changelog": "Prepare Dalamud/CS changes benefitial to BAGC and make it an optional choice"
+  "Changelog": "- Fixed the check mark jumping to another corner after dragging an item\n- The list of what's still missing now shows how many of the item or currency you need, for example \"Uolon Horn (x100)\"\n- The list of what's still missing can now be part of the game's own item tooltip. This needs the next Dalamud update, until then it stays in its own window. You can switch it in the settings."
 }
