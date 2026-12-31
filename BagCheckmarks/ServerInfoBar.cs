@@ -1,11 +1,11 @@
 using System;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Gui.Dtr;
-using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using SeStringBuilder = Lumina.Text.SeStringBuilder;
+using Lumina.Text;
+using Lumina.Text.ReadOnly;
 
 namespace BagCheckmarks;
 
@@ -100,7 +100,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
         return mouse.X >= min.X && mouse.X < max.X && mouse.Y >= min.Y && mouse.Y < max.Y;
     }
 
-    private SeString GetText(int step, int count)
+    private ReadOnlySeString GetText(int step, int count)
     {
         var text = new SeStringBuilder();
 
@@ -110,19 +110,19 @@ internal sealed unsafe class ServerInfoBar : IDisposable
         text.Append(" ");
         text.AppendColored(count > 0 ? $"□ {count}" : "□", Move(ColoredText.Get(settings.ShowGlow, settings.GlowColor), step + BorderAhead));
         text.PopEdgeColor();
-        return SeString.Parse(text.ToArray());
+        return text.ToReadOnlySeString();
     }
 
     /// <summary>The one color a symbol has after so many steps.</summary>
     private static TextColor[] Move(TextColor[] colors, int step) => [colors[step % colors.Length]];
 
-    private SeString GetTooltip(int count)
+    private ReadOnlySeString GetTooltip(int count)
     {
         var text = new SeStringBuilder().AppendStates(settings);
         if (count > 0)
             text.Append($"In your bags, still to unlock: {count}").AppendNewLine();
 
-        return SeString.Parse(text.Append("Left click: next color, right click: settings").ToArray());
+        return text.Append("Left click: next color, right click: settings").ToReadOnlySeString();
     }
 
     private void OnClick(DtrInteractionEvent click)
@@ -142,7 +142,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
         // Dalamud only sets the tooltip when the mouse comes onto the entry, so replace the open one.
         if (click.AtkEventSource is { } source)
             AtkStage.Instance()->TooltipManager.ShowTooltip(
-                ((AtkUnitBase*)source.AddonPointer)->Id, (AtkResNode*)source.NodeTargetPointer, entry.Tooltip!.Encode());
+                ((AtkUnitBase*)source.AddonPointer)->Id, (AtkResNode*)source.NodeTargetPointer, entry.Tooltip);
     }
 
     /// <summary>The color of the check mark and of the border. Null means off.</summary>

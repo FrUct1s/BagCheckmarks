@@ -1,7 +1,7 @@
 using System.Numerics;
-using Dalamud.Game.Text.SeStringHandling.Payloads;
+using Dalamud.Game.Text;
+using Dalamud.Utility;
 using Lumina.Text;
-using Lumina.Text.ReadOnly;
 
 namespace BagCheckmarks;
 
@@ -69,9 +69,9 @@ internal static class ColoredText
     /// </summary>
     public static SeStringBuilder AppendLink(this SeStringBuilder message, DalamudLinkPayload link, string text, TextColor[] colors)
         => message
-            .Append((ReadOnlySeStringSpan)link.Encode()) // the link starts here
+            .PushDalamudLink(link)
             .Append("[").AppendColored(text, colors).Append("]")
-            .Append((ReadOnlySeStringSpan)RawPayload.LinkTerminator.Encode()); // and ends here
+            .PopLink();
 
     /// <summary>Adds one line for each setting, with its symbol and state in the current color.</summary>
     public static SeStringBuilder AppendStates(this SeStringBuilder message, Settings settings)

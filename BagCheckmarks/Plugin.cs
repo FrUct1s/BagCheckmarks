@@ -7,7 +7,7 @@ using System.Threading;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Game.Command;
-using Dalamud.Game.Text.SeStringHandling.Payloads;
+using Dalamud.Game.Text;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
@@ -98,7 +98,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenMainUi += settingsWindow.Toggle;
         commands.AddHandler(ChatCommands.LongName, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}", });
         commands.AddHandler(ChatCommands.Name, new CommandInfo(OnCommand) { HelpMessage = "Short for /bagcheckmarks. The settings window shows even shorter commands when you hover over a setting." });
-        settingsLink = chat.AddChatLinkHandler(0, (_, _) => OpenSettings());
+        settingsLink = chat.AddChatLinkHandler(0, _ => OpenSettings());
         AddCommandLinks("check", ChatCommands.OnOffAndColors);
         AddCommandLinks("border", ChatCommands.OnOffAndColors);
         AddCommandLinks("shops", ChatCommands.OnOff);
@@ -226,7 +226,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         {
             // Every link needs its own number. 0 is the link that opens the settings.
             var arguments = $"{name} {option.Name}";
-            commandLinks.Add(arguments, chat.AddChatLinkHandler((uint)commandLinks.Count + 1, (_, _) => OnCommand(ChatCommands.Name, arguments)));
+            commandLinks.Add(arguments, chat.AddChatLinkHandler((uint)commandLinks.Count + 1, _ => OnCommand(ChatCommands.Name, arguments)));
         }
     }
 
@@ -237,7 +237,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             .AppendLink(settingsLink, ColoredText.BoxedName, ColoredText.Rainbow)
             .Append(" ")
             .Append(text.ToReadOnlySeString());
-        chat.Print(message.ToArray());
+        chat.Print(message.ToReadOnlySeString());
     }
 
     private void OpenSettings() => settingsWindow.IsOpen = true;
