@@ -75,8 +75,8 @@ try {
     Write-Host "`n$version is ready. Nothing is committed yet. Next:" -ForegroundColor Green
     Write-Host '  1. Source Control (Ctrl+Shift+G): look at the changes, write a message and press Commit.'
     Write-Host '  2. Press Sync Changes. GitHub then builds the testing version, which takes about a minute.'
-    Write-Host '  3. Update the plugin in the game and test it.'
-    Write-Host '  4. If everything works: Terminal > Run Task > Release.'
+    Write-Host '  3. Update the plugin in the game.'
+    Write-Host '  4. To release it to everyone: Terminal > Run Task > Release.'
 }
 catch {
     Write-Host "`nStopped: $($_.Exception.Message)" -ForegroundColor Red
