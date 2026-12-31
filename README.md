@@ -55,7 +55,7 @@ Type `/bagcheckmarks` (`/bagc`), or press the gear in the plugin installer.
 - **Glowing border:** on (default) or off, in <img src="images/golden.svg" height="20" align="absmiddle" alt="golden">, <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow"> (default)
 - **Shops** and **market board:** on (default) or off
 - **Server Info Bar:** on or off (default). Shows ✓ □ in your colors. Left click for the next color, right click for the settings. It can also count the items in your bags that you can still unlock, for example ✓ □ 3.
-- **List what's missing:** on (default) or off. Shows what a coffer, treasure map, faded roll, exchange item or currency can still give you when you hover over it.
+- **List what's missing:** on (default) or off. Shows what a coffer, treasure map, faded roll, exchange item or currency can still give you when you hover over it, inside the game's tooltip (default) or in a window next to it. Inside the tooltip needs a version of Dalamud that is still in beta; until then you see the window.
 - **Theme:** the round buttons at the top right change the look of the settings window: golden, green, rainbow or Dalamud (default), which uses your own Dalamud style.
 - **Chat commands:** hover over a setting to see its commands, for example `/bagc border green` or short `/bagc b g`. `/bagc status` shows all settings.
 

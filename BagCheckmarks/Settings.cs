@@ -42,6 +42,12 @@ public sealed class Settings : IPluginConfiguration
     /// <summary>Whether hovering over a coffer, treasure map, faded roll or exchange item shows what is still missing.</summary>
     public bool ShowMissingOnHover { get; set; } = true;
 
+    /// <summary>
+    /// Whether that list is part of the game's own tooltip. Otherwise, and as long as Dalamud can't do that,
+    /// it is a window next to the tooltip, in the colors of the theme.
+    /// </summary>
+    public bool ShowMissingInGameTooltip { get; set; } = true;
+
     /// <summary>How the settings window looks.</summary>
     public WindowTheme Theme { get; set; } = WindowTheme.Dalamud;
 }

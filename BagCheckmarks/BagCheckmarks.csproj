@@ -2,12 +2,21 @@
   <!-- The Dalamud SDK sets the target framework, the game/Dalamud references and builds latest.zip in Release. -->
   <PropertyGroup>
     <!-- Raising this number on the main branch publishes a new release (see .github/workflows/release.yml). -->
-    <Version>1.2.11.2</Version>
+    <Version>1.2.11.3</Version>
     <PackageProjectUrl>https://github.com/FrUct1s/BagCheckmarks</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <!-- Needed to read and add to the game's own windows. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <!-- ITooltip is still in Dalamud's beta. Without it, the plugin builds too, but without GameTooltip.cs.
+       Once it is released, remove this part and the #if lines in Plugin.cs. -->
+  <PropertyGroup Condition="Exists('$(DalamudLibPath)Dalamud.xml') And $([System.IO.File]::ReadAllText('$(DalamudLibPath)Dalamud.xml').Contains('T:Dalamud.Plugin.Services.ITooltip'))">
+    <DefineConstants>$(DefineConstants);GAME_TOOLTIP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="!$(DefineConstants.Contains('GAME_TOOLTIP'))">
+    <Compile Remove="GameTooltip.cs" />
+  </ItemGroup>
 
   <!-- What coffers and treasure maps can give, built into the plugin (see ContainerContents.cs). -->
   <ItemGroup>

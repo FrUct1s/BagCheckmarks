@@ -47,6 +47,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly Dictionary<string, DalamudLinkPayload> commandLinks = [];
     private readonly BagCounter bagCounter;
     private readonly MissingTooltip missingTooltip;
+    private readonly IGameTooltip? gameTooltip;
     private readonly ServerInfoBar serverInfoBar;
 
     // Stops the download of the list when the plugin is turned off.
@@ -89,9 +90,17 @@ public sealed unsafe class Plugin : IDalamudPlugin
         settings = pluginInterface.GetPluginConfig() as Settings ?? new Settings();
         unlocks = new Unlocks(dataManager, unlockState);
 
-        settingsWindow = new SettingsWindow(settings, pluginInterface);
+        bagCounter = new BagCounter(inventory, clientState, unlocks);
+        serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings, PrintState, bagCounter);
+#if GAME_TOOLTIP
+        gameTooltip = GameTooltip.TryCreate(pluginInterface, unlocks, settings);
+#else
+        gameTooltip = null;
+#endif
+        missingTooltip = new MissingTooltip(gameGui, unlocks, settings, gameTooltip);
+
+        settingsWindow = new SettingsWindow(settings, pluginInterface, serverInfoBar, missingTooltip);
         windowSystem.AddWindow(settingsWindow);
-        missingTooltip = new MissingTooltip(gameGui, unlocks, settings);
         pluginInterface.UiBuilder.Draw += windowSystem.Draw;
         pluginInterface.UiBuilder.Draw += missingTooltip.Draw;
         pluginInterface.UiBuilder.OpenConfigUi += settingsWindow.Toggle;
@@ -103,8 +112,6 @@ public sealed unsafe class Plugin : IDalamudPlugin
         AddCommandLinks("border", ChatCommands.OnOffAndColors);
         AddCommandLinks("shops", ChatCommands.OnOff);
         AddCommandLinks("market", ChatCommands.OnOff);
-        bagCounter = new BagCounter(inventory, clientState, unlocks);
-        serverInfoBar = new ServerInfoBar(dtrBar, settings, pluginInterface, OpenSettings, PrintState, bagCounter);
 
         _ = unlocks.LoadNewerListAsync(framework, log, stopping.Token);
 
@@ -128,6 +135,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         commands.RemoveHandler(ChatCommands.LongName);
         commands.RemoveHandler(ChatCommands.Name);
         chat.RemoveChatLinkHandler();
+        gameTooltip?.Dispose();
         serverInfoBar.Dispose();
         bagCounter.Dispose();
         pluginInterface.UiBuilder.Draw -= windowSystem.Draw;
@@ -195,7 +203,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             .Append("Status:").AppendNewLine()
             .AppendStates(settings)
             .Append("Server Info Bar: ")
-            .AppendColored(settings.ShowInServerInfoBar ? "On" : "Off", ColoredText.Get(settings.ShowInServerInfoBar)));
+            .AppendColored(serverInfoBar.IsOn ? "On" : "Off", ColoredText.Get(serverInfoBar.IsOn)));
 
     /// <summary>Shows every command in its own line. The names of the settings have the colors that are set right now.</summary>
     private void PrintHelp(string arguments)

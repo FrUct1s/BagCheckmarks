@@ -20,6 +20,8 @@ internal sealed class SettingsWindow : Window
 
     private readonly Settings settings;
     private readonly IDalamudPluginInterface pluginInterface;
+    private readonly ServerInfoBar serverInfoBar;
+    private readonly MissingTooltip missingTooltip;
 
     // Where the round part of each switch is: 0 is off, 1 is on, in between it slides.
     private readonly Dictionary<string, float> slides = [];
@@ -31,10 +33,13 @@ internal sealed class SettingsWindow : Window
     private float width;
 
     // The name after ### isn't shown. We draw the title ourselves, in the colors of the theme.
-    public SettingsWindow(Settings settings, IDalamudPluginInterface pluginInterface) : base("###BagCheckmarksSettings")
+    public SettingsWindow(Settings settings, IDalamudPluginInterface pluginInterface, ServerInfoBar serverInfoBar, MissingTooltip missingTooltip)
+        : base("###BagCheckmarksSettings")
     {
         this.settings = settings;
         this.pluginInterface = pluginInterface;
+        this.serverInfoBar = serverInfoBar;
+        this.missingTooltip = missingTooltip;
         Flags = ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse;
     }
 
@@ -87,10 +92,10 @@ internal sealed class SettingsWindow : Window
                 Change(() => settings.ShowOnMarketBoard = !settings.ShowOnMarketBoard);
             ShowCommandsOnHover("market", "m", ChatCommands.OnOff);
 
-            if (Switch("Server Info Bar", settings.ShowInServerInfoBar, "Left click: next color, right click: settings"))
-                Change(() => settings.ShowInServerInfoBar = !settings.ShowInServerInfoBar);
+            if (Switch("Server Info Bar", serverInfoBar.IsOn, "Left click: next color, right click: settings"))
+                Change(() => serverInfoBar.IsOn = !serverInfoBar.IsOn);
 
-            if (settings.ShowInServerInfoBar
+            if (serverInfoBar.IsOn
                 && Switch("Count in the Server Info Bar", settings.ShowCountInServerInfoBar, "Items in your bags that you can still unlock"))
                 Change(() => settings.ShowCountInServerInfoBar = !settings.ShowCountInServerInfoBar);
         });
@@ -99,6 +104,13 @@ internal sealed class SettingsWindow : Window
         {
             if (Switch("List what's missing", settings.ShowMissingOnHover, "When you hover over coffers, maps, vouchers and so on"))
                 Change(() => settings.ShowMissingOnHover = !settings.ShowMissingOnHover);
+
+            // While Dalamud can't do it, a click would change nothing that the player can see.
+            if (settings.ShowMissingOnHover
+                && Switch("Inside the game's tooltip", missingTooltip.IsInGameTooltip,
+                    missingTooltip.CanUseGameTooltip ? "Off: a window next to it, in the colors of the theme" : "Needs a newer version of Dalamud")
+                && missingTooltip.CanUseGameTooltip)
+                Change(() => missingTooltip.IsInGameTooltip = !missingTooltip.IsInGameTooltip);
         });
     }
 

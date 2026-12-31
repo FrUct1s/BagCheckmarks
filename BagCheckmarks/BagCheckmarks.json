@@ -13,5 +13,5 @@
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
   "AcceptsFeedback": true,
-  "Changelog": "Some Changes to Pair (AI) Declaration"
+  "Changelog": "Prepare Dalamud/CS changes benefitial to BAGC and make it an optional choice"
 }

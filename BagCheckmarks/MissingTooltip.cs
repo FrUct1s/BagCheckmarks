@@ -8,9 +8,19 @@ using Dalamud.Plugin.Services;
 namespace BagCheckmarks;
 
 /// <summary>
-/// Shows next to the game's own tooltip what a coffer, treasure map or faded roll can give, but isn't unlocked yet.
+/// What <see cref="MissingTooltip"/> and the settings need from GameTooltip, which isn't there in every build.
 /// </summary>
-internal sealed class MissingTooltip(IGameGui gameGui, Unlocks unlocks, Settings settings)
+internal interface IGameTooltip : IDisposable
+{
+    /// <summary>Whether the player switched our part of the tooltip off in Dalamud's own settings.</summary>
+    bool IsHidden { get; set; }
+}
+
+/// <summary>
+/// Shows next to the game's own tooltip what a coffer, treasure map or faded roll can give, but isn't unlocked yet.
+/// Only used if the list isn't part of the game's tooltip, see GameTooltip.
+/// </summary>
+internal sealed class MissingTooltip(IGameGui gameGui, Unlocks unlocks, Settings settings, IGameTooltip? gameTooltip)
 {
     // The game's internal name of its item tooltip.
     private const string GameTooltip = "ItemDetail";
@@ -23,10 +33,25 @@ internal sealed class MissingTooltip(IGameGui gameGui, Unlocks unlocks, Settings
     private int changes = -1;
     private List<string> lines = [];
 
+    /// <summary>Whether this version of Dalamud can add to the game's tooltip.</summary>
+    public bool CanUseGameTooltip => gameTooltip != null;
+
+    /// <summary>Whether the list is part of the game's tooltip instead of a window next to it.</summary>
+    public bool IsInGameTooltip
+    {
+        get => settings.ShowMissingInGameTooltip && gameTooltip is { IsHidden: false };
+        set
+        {
+            settings.ShowMissingInGameTooltip = value;
+            if (value && gameTooltip != null)
+                gameTooltip.IsHidden = false;
+        }
+    }
+
     public void Draw()
     {
         // 0 while the mouse isn't on an item. High quality items have higher numbers, but coffers never are.
-        if (!settings.ShowMissingOnHover || gameGui.HoveredItem is 0 or > 500_000 || !unlocks.KnowsNames)
+        if (!settings.ShowMissingOnHover || IsInGameTooltip || gameGui.HoveredItem is 0 or > 500_000 || !unlocks.KnowsNames)
             return;
 
         var hovered = (uint)gameGui.HoveredItem;
