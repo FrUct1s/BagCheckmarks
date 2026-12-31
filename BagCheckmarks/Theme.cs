@@ -28,8 +28,8 @@ internal sealed record Theme(Vector4[] Accent, Vector4 Card, Vector4 Line, Vecto
     private static readonly Theme Green = Create(MarkColor.Green, 0x0A130C, 0x112015, 0x27492E, 0x9FC3A5, 0x070E08);
     private static readonly Theme Rainbow = Create(MarkColor.Rainbow, 0x0C1019, 0x131B28, 0x33415A, 0xAAB4CC, 0x0A0E16);
 
-    /// <summary>The colors of a check mark or border, for our own windows.</summary>
-    public static Vector4[] Colors(MarkColor color) => Array.ConvertAll(ColoredText.Get(color), c => c.ToVector());
+    /// <summary>The colors of a check mark or border, for our own windows. Gray if it is off.</summary>
+    public static Vector4[] Colors(MarkColor color, bool isOn = true) => Array.ConvertAll(ColoredText.Get(isOn, color), c => c.ToVector());
 
     /// <summary>The colors of the round button that chooses a theme.</summary>
     public static Vector4[] ButtonColors(WindowTheme theme) => theme switch

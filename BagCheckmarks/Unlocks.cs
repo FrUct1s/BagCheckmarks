@@ -27,10 +27,10 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     // Windows are drawn many times a second, so remember the answers instead of asking the game
     // each time. What an item is never changes: null means that it doesn't unlock anything.
     private readonly Dictionary<uint, Item?> itemsById = [];
-    private readonly Dictionary<uint, ItemState> states = [];
 
     // What is unlocked stays unlocked, so this is only forgotten when the character changes.
     private readonly HashSet<uint> unlocked = [];
+    private readonly HashSet<uint> notUnlocked = [];
 
     // Going through all items takes a moment, so it happens in the background while the plugin starts.
     // That way nothing has to wait for it later.
@@ -106,9 +106,8 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     /// <summary>Call this when the character logs out. The next one has other things unlocked.</summary>
     public void ForgetCharacter()
     {
-        states.Clear();
         unlocked.Clear();
-        Changes++;
+        ForgetNotUnlocked();
     }
 
     /// <summary>
@@ -116,12 +115,12 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     /// materials, so this rules them out without having to find out which item is in the slot.
     /// </summary>
     public bool CanBeMarked(uint iconId)
-        => iconId != 0 && (!unlockItems.IsCompletedSuccessfully || unlockItems.Result.Icons.Contains(iconId));
+        => iconId != 0 && (!KnowsNames || unlockItems.Result.Icons.Contains(iconId));
 
     /// <summary>Call this when the character unlocked something. Asks the game again about the rest.</summary>
     public void ForgetNotUnlocked()
     {
-        states.Clear();
+        notUnlocked.Clear();
         Changes++;
     }
 
@@ -130,15 +129,9 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     /// <param name="shownIconId">The icon the slot shows on screen, or 0 for none.</param>
     public ItemState GetState(uint itemId, uint shownIconId)
     {
-        if (itemId == 0 || shownIconId == 0)
-            return ItemState.Other;
-
-        if (GetItem(itemId) is not { } item)
-            return ItemState.Other;
-
         // Safety net: if the slot shows another icon than the item we looked up, we have the
         // wrong item (for example while a bag is being sorted). No check mark beats a wrong one.
-        return item.Icon == shownIconId ? GetState(item) : ItemState.Other;
+        return itemId != 0 && shownIconId != 0 && GetItem(itemId) is { } item && item.Icon == shownIconId ? GetState(item) : ItemState.Other;
     }
 
     /// <summary>For counting, where nothing is on screen.</summary>
@@ -153,25 +146,24 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
         if (itemsById.TryGetValue(itemId, out var known))
             return known;
 
-        if (dataManager.GetExcelSheet<Item>().TryGetRow(itemId, out var row))
+        var item = dataManager.GetExcelSheet<Item>().GetRowOrDefault(itemId);
+        if (item is { } row && !unlockState.IsItemUnlockable(row))
         {
-            if (unlockState.IsItemUnlockable(row))
-                known = row;
-            else if (!unlockItems.IsCompletedSuccessfully)
+            if (!KnowsNames)
                 return null; // it could still be a coffer or an exchange item, so ask again next time
-            else if (unlockItems.Result.Contents.ContainsKey(itemId))
-                known = row;
+
+            if (!unlockItems.Result.Contents.ContainsKey(itemId))
+                item = null;
         }
 
-        itemsById.Add(itemId, known);
-        return known;
+        return itemsById[itemId] = item;
     }
 
     /// <summary>For coffers, treasure maps, faded rolls and exchange items: what they can give, but isn't unlocked yet.</summary>
     /// <returns>The names in the player's language with their price if it is more than 1, and how many things there are in total. Empty for other items.</returns>
     public (List<string> Names, int Total) GetMissing(uint itemId)
     {
-        if (!unlockItems.IsCompletedSuccessfully || !unlockItems.Result.Contents.TryGetValue(itemId, out var contents))
+        if (!KnowsNames || !unlockItems.Result.Contents.TryGetValue(itemId, out var contents))
             return ([], 0);
 
         var names = contents
@@ -189,14 +181,14 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
         if (unlocked.Contains(item.RowId))
             return ItemState.Unlocked;
 
-        if (!states.TryGetValue(item.RowId, out var state))
-        {
-            state = AskGame(item);
-            if (state == ItemState.Unlocked)
-                unlocked.Add(item.RowId);
-            else if (state == ItemState.NotUnlocked)
-                states.Add(item.RowId, state);
-        }
+        if (notUnlocked.Contains(item.RowId))
+            return ItemState.NotUnlocked;
+
+        var state = AskGame(item);
+        if (state == ItemState.Unlocked)
+            unlocked.Add(item.RowId);
+        else if (state == ItemState.NotUnlocked)
+            notUnlocked.Add(item.RowId);
 
         return state;
     }
@@ -205,7 +197,7 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     private ItemState AskGame(Item item)
     {
         // Coffers, treasure maps, faded rolls and exchange items count as unlocked once everything they can give is unlocked.
-        if (unlockItems.IsCompletedSuccessfully && unlockItems.Result.Contents.TryGetValue(item.RowId, out var contents))
+        if (KnowsNames && unlockItems.Result.Contents.TryGetValue(item.RowId, out var contents))
             return contents.TrueForAll(content => unlockState.IsRowRefUnlocked(content.Thing)) ? ItemState.Unlocked : ItemState.NotUnlocked;
 
         if (unlockState.IsItemUnlocked(item))

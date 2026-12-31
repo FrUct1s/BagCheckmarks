@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
@@ -60,20 +59,16 @@ internal sealed class SettingsWindow : Window
         {
             // Everything in a group counts as one item, so the help appears on the switch and on its colors.
             ImGui.BeginGroup();
-            if (Switch("Check mark on items you already have", settings.ShowCheckMark, symbol: (draw, position, size) =>
-                Theme.CheckMark(draw, position, size, SymbolColors(settings.ShowCheckMark, settings.Color))))
-                Change(() => settings.ShowCheckMark = !settings.ShowCheckMark);
-
+            Switch("Check mark on items you already have", settings.ShowCheckMark, on => settings.ShowCheckMark = on, symbol: (draw, position, size) =>
+                Theme.CheckMark(draw, position, size, Theme.Colors(settings.Color, settings.ShowCheckMark)));
             if (settings.ShowCheckMark && ChooseColor("check mark", settings.Color) is { } color)
                 Change(() => settings.Color = color);
             ImGui.EndGroup();
             ShowCommandsOnHover("check", "c", ChatCommands.OnOffAndColors);
 
             ImGui.BeginGroup();
-            if (Switch(LongestLabel, settings.ShowGlow, symbol: (draw, position, size) =>
-                Theme.Outline(draw, position, position + new Vector2(size), SymbolColors(settings.ShowGlow, settings.GlowColor), size * 0.2f, size * 0.14f)))
-                Change(() => settings.ShowGlow = !settings.ShowGlow);
-
+            Switch(LongestLabel, settings.ShowGlow, on => settings.ShowGlow = on, symbol: (draw, position, size) =>
+                Theme.Outline(draw, position, position + new Vector2(size), Theme.Colors(settings.GlowColor, settings.ShowGlow), size * 0.2f, size * 0.14f));
             if (settings.ShowGlow && ChooseColor("glow", settings.GlowColor) is { } glowColor)
                 Change(() => settings.GlowColor = glowColor);
             ImGui.EndGroup();
@@ -84,33 +79,30 @@ internal sealed class SettingsWindow : Window
         {
             ImGui.TextColored(theme.Dim, "Besides your bags, also show them");
 
-            if (Switch("In shops", settings.ShowInShops))
-                Change(() => settings.ShowInShops = !settings.ShowInShops);
+            Switch("In shops", settings.ShowInShops, on => settings.ShowInShops = on);
             ShowCommandsOnHover("shops", "s", ChatCommands.OnOff);
 
-            if (Switch("On the market board", settings.ShowOnMarketBoard, "Border, and check marks where the game has none"))
-                Change(() => settings.ShowOnMarketBoard = !settings.ShowOnMarketBoard);
+            Switch("On the market board", settings.ShowOnMarketBoard, on => settings.ShowOnMarketBoard = on, "Border, and check marks where the game has none");
             ShowCommandsOnHover("market", "m", ChatCommands.OnOff);
 
-            if (Switch("Server Info Bar", serverInfoBar.IsOn, "Left click: next color, right click: settings"))
-                Change(() => serverInfoBar.IsOn = !serverInfoBar.IsOn);
-
-            if (serverInfoBar.IsOn
-                && Switch("Count in the Server Info Bar", settings.ShowCountInServerInfoBar, "Items in your bags that you can still unlock"))
-                Change(() => settings.ShowCountInServerInfoBar = !settings.ShowCountInServerInfoBar);
+            Switch("Server Info Bar", serverInfoBar.IsOn, on => serverInfoBar.IsOn = on, "Left click: next color, right click: settings");
+            if (serverInfoBar.IsOn)
+                Switch("Count in the Server Info Bar", settings.ShowCountInServerInfoBar, on => settings.ShowCountInServerInfoBar = on,
+                    "Items in your bags that you can still unlock");
         });
 
         DrawCard(() =>
         {
-            if (Switch("List what's missing", settings.ShowMissingOnHover, "When you hover over coffers, maps, vouchers and so on"))
-                Change(() => settings.ShowMissingOnHover = !settings.ShowMissingOnHover);
+            Switch("List what's missing", settings.ShowMissingOnHover, on => settings.ShowMissingOnHover = on, "When you hover over coffers, maps, vouchers and so on");
+            if (!settings.ShowMissingOnHover)
+                return;
 
-            // While Dalamud can't do it, a click would change nothing that the player can see.
-            if (settings.ShowMissingOnHover
-                && Switch("Inside the game's tooltip", missingTooltip.IsInGameTooltip,
-                    missingTooltip.CanUseGameTooltip ? "Off: a window next to it, in the colors of the theme" : "Needs a newer version of Dalamud")
-                && missingTooltip.CanUseGameTooltip)
-                Change(() => missingTooltip.IsInGameTooltip = !missingTooltip.IsInGameTooltip);
+            // While Dalamud can't do it, a click changes nothing.
+            if (missingTooltip.CanUseGameTooltip)
+                Switch("Inside the game's tooltip", missingTooltip.IsInGameTooltip, on => missingTooltip.IsInGameTooltip = on,
+                    "Off: a window next to it, in the colors of the theme");
+            else
+                Switch("Inside the game's tooltip", false, null, "Needs a newer version of Dalamud");
         });
     }
 
@@ -187,10 +179,10 @@ internal sealed class SettingsWindow : Window
     }
 
     /// <summary>One line with a text on the left and a switch on the right: 1 is on, 0 is off.</summary>
+    /// <param name="set">Gets the new state after a click on the switch or its text. Null if a click does nothing.</param>
     /// <param name="note">A second, less important line.</param>
     /// <param name="symbol">Draws something in front of the text, at a position and in a size.</param>
-    /// <returns>Whether it was clicked, on the switch or on its text.</returns>
-    private bool Switch(string label, bool isOn, string? note = null, Action<ImDrawListPtr, Vector2, float>? symbol = null)
+    private void Switch(string label, bool isOn, Action<bool>? set, string? note = null, Action<ImDrawListPtr, Vector2, float>? symbol = null)
     {
         var draw = ImGui.GetWindowDrawList();
         var font = ImGui.GetFontSize();
@@ -236,7 +228,8 @@ internal sealed class SettingsWindow : Window
         var numberMiddle = isOn ? min.X + (size.X * 0.29f) : max.X - (size.X * 0.29f);
         draw.AddText(new Vector2(numberMiddle - (numberSize.X / 2), min.Y + ((size.Y - numberSize.Y) / 2)), color, number);
 
-        return clicked;
+        if (clicked && set != null)
+            Change(() => set(!isOn));
     }
 
     /// <summary>One line with all colors. The chosen one has a border in its color.</summary>
@@ -272,10 +265,6 @@ internal sealed class SettingsWindow : Window
 
         return clicked;
     }
-
-    /// <summary>The symbol in front of a setting has the chosen color, or is gray while it is off.</summary>
-    private static Vector4[] SymbolColors(bool isOn, MarkColor color)
-        => ColoredText.Get(isOn, color).Select(c => c.ToVector()).ToArray();
 
     /// <summary>Shows the chat commands of a setting while the mouse is on the item that was drawn last.</summary>
     private static void ShowCommandsOnHover(string name, string shortName, CommandOption[] options)

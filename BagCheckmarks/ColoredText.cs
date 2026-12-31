@@ -41,11 +41,11 @@ internal static class ColoredText
         _ => Rainbow,
     };
 
-    /// <summary>The colors of something that can be switched off. Gray means off.</summary>
-    public static TextColor[] Get(bool isOn, MarkColor color) => isOn ? Get(color) : Gray;
+    /// <summary>The colors of a setting: gray means off, red means on for settings without a color.</summary>
+    public static TextColor[] Get(bool isOn, MarkColor? color = null) => !isOn ? Gray : color is { } c ? Get(c) : Red;
 
-    /// <summary>The colors of something that is only on or off.</summary>
-    public static TextColor[] Get(bool isOn) => isOn ? Red : Gray;
+    /// <summary>The same as a word: Off, On or the name of the color.</summary>
+    public static string GetState(bool isOn, MarkColor? color = null) => !isOn ? "Off" : color?.ToString() ?? "On";
 
     /// <summary>Adds text and spreads the colors evenly over its characters.</summary>
     public static SeStringBuilder AppendColored(this SeStringBuilder message, string text, TextColor[] colors)
@@ -76,13 +76,16 @@ internal static class ColoredText
     /// <summary>Adds one line for each setting, with its symbol and state in the current color.</summary>
     public static SeStringBuilder AppendStates(this SeStringBuilder message, Settings settings)
     {
-        AppendLine("✓", "Check mark", settings.ShowCheckMark ? settings.Color.ToString() : "Off", Get(settings.ShowCheckMark, settings.Color));
-        AppendLine("□", "Border", settings.ShowGlow ? settings.GlowColor.ToString() : "Off", Get(settings.ShowGlow, settings.GlowColor));
-        AppendLine(BoxedShop, "Shops", settings.ShowInShops ? "On" : "Off", Get(settings.ShowInShops));
-        AppendLine(BoxedMarketBoard, "Market board", settings.ShowOnMarketBoard ? "On" : "Off", Get(settings.ShowOnMarketBoard));
+        AppendLine("✓", "Check mark", settings.ShowCheckMark, settings.Color);
+        AppendLine("□", "Border", settings.ShowGlow, settings.GlowColor);
+        AppendLine(BoxedShop, "Shops", settings.ShowInShops);
+        AppendLine(BoxedMarketBoard, "Market board", settings.ShowOnMarketBoard);
         return message;
 
-        void AppendLine(string symbol, string name, string state, TextColor[] colors)
-            => message.AppendColored(symbol, colors).Append($" {name}: ").AppendColored(state, colors).AppendNewLine();
+        void AppendLine(string symbol, string name, bool isOn, MarkColor? color = null)
+        {
+            var colors = Get(isOn, color);
+            message.AppendColored(symbol, colors).Append($" {name}: ").AppendColored(GetState(isOn, color), colors).AppendNewLine();
+        }
     }
 }
