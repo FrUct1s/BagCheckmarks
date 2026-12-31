@@ -40,7 +40,7 @@ Anything you unlock once: **minions**, **mounts**, **emotes**, **orchestrion rol
 **Coffers**, **treasure maps**, **card packs** and **exchange items** get the check mark once you have everything you can get from them. Hover over one to see what you're still missing.
 
 <details markdown="1">
-<summary><b>More about coffers, maps and exchange items</b></summary>
+<summary><picture><img src="images/click-to-open.svg" height="24" align="absmiddle" alt="Click to open"></picture> <b>More about coffers, maps and exchange items</b></summary>
 
 This works for:
 
@@ -71,7 +71,7 @@ The check mark is at the bottom right of the icon. In bags it moves to the top r
 Type `/bagcheckmarks` or `/bagc`, or press the gear in the plugin installer. Everything is on by default except the Server Info Bar.
 
 <details markdown="1">
-<summary><b>All settings</b></summary>
+<summary><picture><img src="images/click-to-open.svg" height="24" align="absmiddle" alt="Click to open"></picture> <b>All settings</b></summary>
 
 - **Check mark:** <img src="images/golden.svg" height="20" align="absmiddle" alt="golden"> (default), <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow">
 - **Glowing border:** <img src="images/golden.svg" height="20" align="absmiddle" alt="golden">, <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow"> (default)
