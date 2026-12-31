@@ -1,5 +1,3 @@
-// Written by Claude, Anthropic's AI model. See README.md.
-
 using System;
 using System.Numerics;
 using Dalamud.Interface.Textures;

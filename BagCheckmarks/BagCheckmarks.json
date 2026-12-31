@@ -7,13 +7,11 @@
   "RepoUrl": "https://github.com/FrUct1s/BagCheckmarks",
   "IconUrl": "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/icon.png",
   "ImageUrls": [
-    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/overview.png",
-    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/shop-golden.png",
-    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/shop-green.png"
+    "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/overview.png"
   ],
   "ApplicableVersion": "any",
   "Tags": ["inventory", "saddlebag", "retainer", "company chest", "shop", "market board", "collectibles", "minion", "mount", "emote", "orchestrion", "unlocked", "checkmark"],
   "CategoryTags": ["inventory", "ui"],
-  "AcceptsFeedback": false,
-  "Changelog": "In bags, the glowing border is now behind the item count and has a thin, faint line at the bottom, so the number is easy to read. New pictures of all colors in the plugin installer."
+  "AcceptsFeedback": true,
+  "Changelog": "Some Changes to Pair (AI) Declaration"
 }

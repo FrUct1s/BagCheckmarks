@@ -1,5 +1,3 @@
-# Written by Claude, Anthropic's AI model. See README.md.
-#
 # Raise <Version> in BagCheckmarks.csproj and push:
 #
 # - to the testing branch: builds the plugin and publishes it as a pre-release. Only people
@@ -7,20 +5,19 @@
 # - to the main branch: publishes it for everyone. If that version was a testing version
 #   before, exactly that tested build becomes the release. Nothing is built again.
 #
-# Then it updates repo.json on the main branch, which the plugin installer reads.
+# Then it starts the update of the plugin list in FrUct1s/Plugins, so the version shows up there.
 name: Release
 
 on:
   push:
     branches: [main, testing]
-    paths: ["BagCheckmarks/BagCheckmarks.csproj"]
+    paths: [BagCheckmarks/BagCheckmarks.csproj]
   workflow_dispatch:
 
 permissions:
-  contents: write # create the release and commit repo.json
+  contents: write # create the release
 
-# Shared with downloads.yml, so the two never write repo.json at the same time.
-concurrency: repo-json
+concurrency: release
 
 jobs:
   release:
@@ -88,19 +85,12 @@ jobs:
           TAG: ${{ steps.plan.outputs.tag }}
         run: gh release edit "$TAG" --prerelease=false --latest --notes-file notes.md
 
-      - uses: actions/checkout@v4
-        if: steps.plan.outputs.action != 'nothing'
-        with:
-          ref: main
-          path: main
-
-      - name: Update repo.json
-        if: steps.plan.outputs.action != 'nothing'
-        working-directory: main
+      # The token may only start workflows in FrUct1s/Plugins. The one of this run can't do that.
+      # If it fails, the version is published anyway, so this is only a warning.
+      - name: Update the plugin list
+        if: steps.plan.outputs.action != 'nothing' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.PLUGINS_TOKEN }}
         run: |
-          python3 scripts/make_repo_json.py
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add repo.json
-          git diff --cached --quiet || git commit -m "Update repo.json for ${{ steps.plan.outputs.tag }}"
-          git push
+          gh api -X POST repos/FrUct1s/Plugins/actions/workflows/update.yml/dispatches -f ref=main \
+            || echo "::warning::Couldn't start the update of the plugin list. Has PLUGINS_TOKEN expired? Start it by hand: https://github.com/FrUct1s/Plugins/actions/workflows/update.yml"

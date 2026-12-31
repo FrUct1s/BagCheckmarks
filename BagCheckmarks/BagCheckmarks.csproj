@@ -2,12 +2,17 @@
   <!-- The Dalamud SDK sets the target framework, the game/Dalamud references and builds latest.zip in Release. -->
   <PropertyGroup>
     <!-- Raising this number on the main branch publishes a new release (see .github/workflows/release.yml). -->
-    <Version>1.2.3.0</Version>
+    <Version>1.2.11.2</Version>
     <PackageProjectUrl>https://github.com/FrUct1s/BagCheckmarks</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <!-- Needed to read and add to the game's own windows. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <!-- What coffers and treasure maps can give, built into the plugin (see ContainerContents.cs). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Contents.json" LogicalName="Contents.json" />
+  </ItemGroup>
 
   <!-- The icon a dev plugin shows; repository installs use IconUrl from the manifest. -->
   <ItemGroup>

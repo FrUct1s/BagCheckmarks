@@ -1,5 +1,3 @@
-// Written by Claude, Anthropic's AI model. See README.md.
-
 using System;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 
