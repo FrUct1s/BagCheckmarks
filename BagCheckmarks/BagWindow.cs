@@ -74,10 +74,7 @@ internal sealed unsafe class BagWindow : MarkedWindow
                 // The item count is at the bottom right, so only go there if the item has none. Don't look at
                 // the text of the count for this: after dragging, it can still be the one of another item.
                 var area = new IconArea(node->X + iconNode->X, node->Y + iconNode->Y, iconNode->Width, iconNode->Height);
-                if (unlocks.IsStackable(itemId))
-                    slot.CheckMark.ShowBagCheckMarkTopRight(area, settings.Color);
-                else
-                    slot.CheckMark.ShowBagCheckMarkBottomRight(area, settings.Color);
+                slot.CheckMark.ShowBagCheckMark(area, settings.Color, atTop: unlocks.IsStackable(itemId));
             }
             else
                 slot.CheckMark.Hide();

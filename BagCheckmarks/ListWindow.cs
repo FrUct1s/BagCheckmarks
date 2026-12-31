@@ -14,10 +14,14 @@ namespace BagCheckmarks;
 /// scroll. Each kind of window stores its items differently, so this reads the name in the row.
 /// Only if several items fit the name, for example because it is cut off, it asks the window for the item's id.
 /// </summary>
-internal sealed unsafe class ListWindow : MarkedWindow
+internal sealed unsafe class ListWindow(AtkUnitBase* gameWindow, string name, MarkImages images, Unlocks unlocks, Settings settings)
+    : MarkedWindow(gameWindow)
 {
-    /// <summary>The game's internal names of the shop windows.</summary>
-    public static readonly string[] ShopNames =
+    // The market board. Only the search results; the offers for an item have no names.
+    private const string MarketBoardName = "ItemSearch";
+
+    /// <summary>The game's internal names of the shop windows and the market board.</summary>
+    public static readonly string[] Names =
     [
         "Shop",                  // merchants that take gil
         "ShopExchangeItem",      // items for other items
@@ -25,10 +29,8 @@ internal sealed unsafe class ListWindow : MarkedWindow
         "InclusionShop",         // shops with categories, such as scrips
         "GrandCompanyExchange",  // items for company seals
         "FreeCompanyCreditShop", // items for company credits
+        MarketBoardName,
     ];
-
-    /// <summary>The market board. Only the search results; the offers for an item have no names.</summary>
-    public const string MarketBoardName = "ItemSearch";
 
     private sealed class Row(nint icon, IconMark mark)
     {
@@ -40,11 +42,7 @@ internal sealed unsafe class ListWindow : MarkedWindow
         public List<Item>? Items;
     }
 
-    private readonly MarkImages images;
-    private readonly Unlocks unlocks;
-    private readonly Settings settings;
-    private readonly string name;
-    private readonly bool isMarketBoard;
+    private readonly bool isMarketBoard = name == MarketBoardName;
 
     // The rows that have a check mark. The key is the row's address in memory.
     private readonly Dictionary<nint, Row> rows = [];
@@ -52,23 +50,10 @@ internal sealed unsafe class ListWindow : MarkedWindow
     // The result of FindRows, kept so that it doesn't need new memory for every frame.
     private readonly List<nint> found = [];
 
-    public ListWindow(AtkUnitBase* window, string name, MarkImages images, Unlocks unlocks, Settings settings)
-        : base(window)
-    {
-        this.images = images;
-        this.unlocks = unlocks;
-        this.settings = settings;
-        this.name = name;
-        isMarketBoard = name == MarketBoardName;
-    }
-
     public override void Update()
     {
-        // Switched off in the settings, and no marks left to hide.
-        if (!IsWanted && rows.Count == 0)
-            return;
-
-        if (!unlocks.KnowsNames)
+        // Switched off in the settings with no marks left to hide, or the names aren't read yet.
+        if ((!IsWanted && rows.Count == 0) || !unlocks.KnowsNames)
             return;
 
         foreach (var pointer in FindRows())
@@ -87,7 +72,7 @@ internal sealed unsafe class ListWindow : MarkedWindow
             var state = IsWanted ? GetState(component, row) : ItemState.Other;
 
             if (state == ItemState.Unlocked && settings.ShowCheckMark && NeedsCheckMark(row) && GetArea(icon, icon->ParentNode) is { } area)
-                row.Mark.ShowCheckMarkBottomRight(area, settings.Color);
+                row.Mark.ShowListCheckMark(area, settings.Color);
             else if (state == ItemState.NotUnlocked && settings.ShowGlow && GetImageArea(icon) is { } imageArea)
                 row.Mark.ShowGlow(imageArea, settings.GlowColor);
             else

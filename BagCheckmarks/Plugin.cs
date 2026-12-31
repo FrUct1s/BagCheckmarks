@@ -105,7 +105,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.Draw += missingTooltip.Draw;
         pluginInterface.UiBuilder.OpenConfigUi += settingsWindow.Toggle;
         pluginInterface.UiBuilder.OpenMainUi += settingsWindow.Toggle;
-        commands.AddHandler(ChatCommands.LongName, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}", });
+        commands.AddHandler(ChatCommands.LongName, new CommandInfo(OnCommand) { HelpMessage = $"Open the settings, or change them here: {CommandHelp}" });
         commands.AddHandler(ChatCommands.Name, new CommandInfo(OnCommand) { HelpMessage = "Short for /bagcheckmarks. The settings window shows even shorter commands when you hover over a setting." });
         settingsLink = chat.AddChatLinkHandler(0, (_, _) => OpenSettings());
         AddCommandLinks("check", ChatCommands.OnOffAndColors);
@@ -119,10 +119,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
         unlockState.Unlock += OnUnlock;
         addonLifecycle.RegisterListener(AddonEvent.PreDraw, BagLayouts.Names, OnDrawBag);
         addonLifecycle.RegisterListener(AddonEvent.PreFinalize, BagLayouts.Names, OnClose);
-        addonLifecycle.RegisterListener(AddonEvent.PreDraw, ListWindow.ShopNames, OnDrawList);
-        addonLifecycle.RegisterListener(AddonEvent.PreFinalize, ListWindow.ShopNames, OnClose);
-        addonLifecycle.RegisterListener(AddonEvent.PreDraw, ListWindow.MarketBoardName, OnDrawList);
-        addonLifecycle.RegisterListener(AddonEvent.PreFinalize, ListWindow.MarketBoardName, OnClose);
+        addonLifecycle.RegisterListener(AddonEvent.PreDraw, ListWindow.Names, OnDrawList);
+        addonLifecycle.RegisterListener(AddonEvent.PreFinalize, ListWindow.Names, OnClose);
         if (pluginInterface.Reason == PluginLoadReason.Update) ShowChangelog(notifications); // Only true once: right after Dalamud installed a new version.
     }
 
@@ -192,10 +190,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     /// <summary>Shows the new state of a setting in the chat, for example "✓ Golden" or "✓ Off".</summary>
     private void PrintState(string symbols, bool isOn, MarkColor? color = null)
-    {
-        var state = !isOn ? "Off" : color?.ToString() ?? "On";
-        Print(new SeStringBuilder().AppendColored($"{symbols} {state}", isOn && color is { } c ? ColoredText.Get(c) : ColoredText.Get(isOn)));
-    }
+        => Print(new SeStringBuilder().AppendColored($"{symbols} {ColoredText.GetState(isOn, color)}", ColoredText.Get(isOn, color)));
 
     /// <summary>Shows all settings in the chat, each in its own line.</summary>
     private void PrintStatus()
@@ -203,7 +198,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             .Append("Status:").AppendNewLine()
             .AppendStates(settings)
             .Append("Server Info Bar: ")
-            .AppendColored(serverInfoBar.IsOn ? "On" : "Off", ColoredText.Get(serverInfoBar.IsOn)));
+            .AppendColored(ColoredText.GetState(serverInfoBar.IsOn), ColoredText.Get(serverInfoBar.IsOn)));
 
     /// <summary>Shows every command in its own line. The names of the settings have the colors that are set right now.</summary>
     private void PrintHelp(string arguments)
@@ -250,15 +245,9 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private void OpenSettings() => settingsWindow.IsOpen = true;
 
-    private void OnLogout(int type, int code)
-    {
-        unlocks.ForgetCharacter();
-    }
+    private void OnLogout(int type, int code) => unlocks.ForgetCharacter();
 
-    private void OnUnlock(RowRef thing)
-    {
-        unlocks.ForgetNotUnlocked();
-    }
+    private void OnUnlock(RowRef thing) => unlocks.ForgetNotUnlocked();
 
     /// <summary>Tells the player what is new. Dalamud decides where on the screen it appears.</summary>
     private void ShowChangelog(INotificationManager notifications)
@@ -277,11 +266,9 @@ public sealed unsafe class Plugin : IDalamudPlugin
         });
     }
 
-    private void OnDrawBag(AddonEvent type, AddonArgs args)
-        => Update(args, isBag: true);
+    private void OnDrawBag(AddonEvent type, AddonArgs args) => Update(args, isBag: true);
 
-    private void OnDrawList(AddonEvent type, AddonArgs args)
-        => Update(args, isBag: false);
+    private void OnDrawList(AddonEvent type, AddonArgs args) => Update(args, isBag: false);
 
     /// <summary>Runs just before the game destroys a window. Our marks have to be gone by then.</summary>
     private void OnClose(AddonEvent type, AddonArgs args)

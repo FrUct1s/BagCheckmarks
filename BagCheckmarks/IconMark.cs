@@ -37,10 +37,7 @@ internal sealed unsafe class IconMark
 
     private readonly AtkImageNode* node;
 
-    /// <summary>
-    /// Adds a hidden mark to a window: right on top of an existing part of it,
-    /// or right behind that part.
-    /// </summary>
+    /// <summary>Adds a hidden mark to a window: right on top of an existing part of it, or right behind that part.</summary>
     public IconMark(AtkResNode* neighbor, MarkImages images, uint number, bool behind = false)
     {
         node = IMemorySpace.GetUISpace()->Create<AtkImageNode>();
@@ -64,16 +61,12 @@ internal sealed unsafe class IconMark
 
     public AtkResNode* Node => (AtkResNode*)node;
 
-    /// <summary>Shows a check mark in the top right corner of an icon, for bags.</summary>
-    public void ShowBagCheckMarkTopRight(IconArea icon, MarkColor color)
-        => ShowCheckMark(icon.X + icon.Width + BagX, icon.Y + BagTopY, color);
-
-    /// <summary>Shows a check mark in the bottom right corner of an icon, for bags.</summary>
-    public void ShowBagCheckMarkBottomRight(IconArea icon, MarkColor color)
-        => ShowCheckMark(icon.X + icon.Width + BagX, icon.Y + icon.Height + BagBottomY, color);
+    /// <summary>Shows a check mark in the top or bottom right corner of an icon, for bags.</summary>
+    public void ShowBagCheckMark(IconArea icon, MarkColor color, bool atTop)
+        => ShowCheckMark(icon.X + icon.Width + BagX, icon.Y + (atTop ? BagTopY : icon.Height + BagBottomY), color);
 
     /// <summary>Shows a check mark in the bottom right corner of an icon, for lists.</summary>
-    public void ShowCheckMarkBottomRight(IconArea icon, MarkColor color)
+    public void ShowListCheckMark(IconArea icon, MarkColor color)
         => ShowCheckMark(icon.X + icon.Width + BottomRightX, icon.Y + icon.Height + BottomRightY, color);
 
     private void ShowCheckMark(float x, float y, MarkColor color)

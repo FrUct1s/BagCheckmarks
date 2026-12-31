@@ -101,11 +101,9 @@ internal sealed unsafe class ServerInfoBar : IDisposable
         }
 
         hoveredSince ??= Environment.TickCount64;
-        return GetStep(Environment.TickCount64 - hoveredSince.Value);
+        var moving = Environment.TickCount64 - hoveredSince.Value - MoveAfter;
+        return moving < 0 ? 0 : (int)((moving / MoveEvery) + 1) % ColoredText.Rainbow.Length;
     }
-
-    private static int GetStep(long hovered)
-        => hovered < MoveAfter ? 0 : (int)(((hovered - MoveAfter) / MoveEvery) + 1) % ColoredText.Rainbow.Length;
 
     private bool IsHovered()
     {
