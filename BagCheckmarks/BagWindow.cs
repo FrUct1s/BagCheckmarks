@@ -66,13 +66,15 @@ internal sealed unsafe class BagWindow : MarkedWindow
             var iconId = iconNode->IsVisible() ? icon->IconId : 0;
 
             // Only look up the item if its icon says that it could unlock something.
-            var state = hasPage && unlocks.CanBeMarked(iconId) ? unlocks.GetState(page.GetItemId(slot.Number), iconId) : ItemState.Other;
+            var itemId = hasPage && unlocks.CanBeMarked(iconId) ? page.GetItemId(slot.Number) : 0;
+            var state = unlocks.GetState(itemId, iconId);
 
             if (state == ItemState.Unlocked && settings.ShowCheckMark)
             {
-                // The item count is at the bottom right, so only go there if there is none.
+                // The item count is at the bottom right, so only go there if the item has none. Don't look at
+                // the text of the count for this: after dragging, it can still be the one of another item.
                 var area = new IconArea(node->X + iconNode->X, node->Y + iconNode->Y, iconNode->Width, iconNode->Height);
-                if (ShowsCount(icon))
+                if (unlocks.IsStackable(itemId))
                     slot.CheckMark.ShowBagCheckMarkTopRight(area, settings.Color);
                 else
                     slot.CheckMark.ShowBagCheckMarkBottomRight(area, settings.Color);
@@ -129,23 +131,6 @@ internal sealed unsafe class BagWindow : MarkedWindow
         }
 
         return null;
-    }
-
-    /// <summary>Whether the player can see an item count on this icon.</summary>
-    private static bool ShowsCount(AtkComponentIcon* icon)
-    {
-        if (icon->QuantityText == null || icon->QuantityText->NodeText.IsEmpty)
-            return false;
-
-        // The text can be hidden together with the part it belongs to.
-        var owner = (AtkResNode*)icon->OwnerNode;
-        for (var part = (AtkResNode*)icon->QuantityText; part != null && part != owner; part = part->ParentNode)
-        {
-            if (!part->IsVisible())
-                return false;
-        }
-
-        return true;
     }
 
     private static bool Contains(AtkResNode* part, AtkResNode* node)

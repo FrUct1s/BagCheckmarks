@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Excel.Sheets;
 using Lumina.Text.ReadOnly;
@@ -11,6 +12,7 @@ namespace BagCheckmarks;
 /// row and cuts it off at the edge of the list, just like the icon.
 /// A list has only as many rows as fit on screen and fills them with other items while you
 /// scroll. Each kind of window stores its items differently, so this reads the name in the row.
+/// Only if several items fit the name, for example because it is cut off, it asks the window for the item's id.
 /// </summary>
 internal sealed unsafe class ListWindow : MarkedWindow
 {
@@ -41,6 +43,7 @@ internal sealed unsafe class ListWindow : MarkedWindow
     private readonly MarkImages images;
     private readonly Unlocks unlocks;
     private readonly Settings settings;
+    private readonly string name;
     private readonly bool isMarketBoard;
 
     // The rows that have a check mark. The key is the row's address in memory.
@@ -55,6 +58,7 @@ internal sealed unsafe class ListWindow : MarkedWindow
         this.images = images;
         this.unlocks = unlocks;
         this.settings = settings;
+        this.name = name;
         isMarketBoard = name == MarketBoardName;
     }
 
@@ -184,10 +188,14 @@ internal sealed unsafe class ListWindow : MarkedWindow
                 hash.AddBytes(((AtkTextNode*)node.Value)->NodeText.AsSpan());
         }
 
+        // Two items can look the same in the list, so the id counts too.
+        var itemId = GetItemId(((AtkComponentListItemRenderer*)component)->ListItemIndex);
+        hash.Add(itemId);
+
         var textHash = hash.ToHashCode();
         if (row.Items == null || row.TextHash != textHash)
         {
-            row.Items = FindItems(component);
+            row.Items = FindItems(component, itemId);
             row.TextHash = textHash;
         }
 
@@ -196,21 +204,49 @@ internal sealed unsafe class ListWindow : MarkedWindow
     }
 
     /// <summary>Reads the texts of a row until one is the name of an item that unlocks something.</summary>
-    private List<Item> FindItems(AtkComponentBase* component)
+    /// <param name="itemId">The id from <see cref="GetItemId"/>, or 0.</param>
+    private List<Item> FindItems(AtkComponentBase* component, uint itemId)
     {
         foreach (var node in component->UldManager.Nodes)
         {
             if (!IsVisibleText(node.Value))
                 continue;
 
-            var name = Unlocks.CleanName(
+            var text = Unlocks.CleanName(
                 new ReadOnlySeStringSpan(((AtkTextNode*)node.Value)->NodeText.AsSpan()).ExtractText());
 
-            if (name.Length > 0 && unlocks.FindItems(name) is { Count: > 0 } items)
-                return items;
+            if (text.Length == 0 || unlocks.FindItems(text) is not { Count: > 0 } items)
+                continue;
+
+            // The id only chooses between items that fit the name. If a game patch moves the ids
+            // to another place, none of them fits any more and it works by name alone.
+            var exact = items.Count > 1 ? items.FindIndex(item => item.RowId == itemId) : -1;
+            return exact >= 0 ? [items[exact]] : items;
         }
 
         return [];
+    }
+
+    /// <summary>The item at a position in the list, or 0 if the window isn't known to store it.</summary>
+    private uint GetItemId(int index)
+    {
+        if (index < 0)
+            return 0;
+
+        switch (name)
+        {
+            case "Shop" or "ShopExchangeItem" or "ShopExchangeCurrency":
+                var shop = AgentShop.Instance();
+                return shop != null && index < shop->ItemReceiveSpan.Length ? shop->ItemReceiveSpan[index].ItemId : 0;
+
+            case MarketBoardName:
+                var search = AgentItemSearch.Instance();
+                return search != null && index < search->ListingPageItemCount && index < search->ListingPageItems.Length
+                    ? search->ListingPageItems[index].ItemId : 0;
+
+            default:
+                return 0;
+        }
     }
 
     private static bool IsVisibleText(AtkResNode* node)

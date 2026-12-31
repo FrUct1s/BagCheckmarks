@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -41,7 +42,7 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     /// <param name="Contents">What coffers, treasure maps and faded rolls can give, and what the rest can be exchanged for.</param>
     /// <param name="Indirect">The treasure maps and exchange items among them, which give nothing right away.</param>
     private sealed record UnlockItems(
-        int ListVersion, Dictionary<string, List<Item>> ByName, HashSet<uint> Icons, Dictionary<uint, List<RowRef>> Contents, HashSet<uint> Indirect);
+        int ListVersion, Dictionary<string, List<Item>> ByName, HashSet<uint> Icons, Dictionary<uint, List<ItemContent>> Contents, HashSet<uint> Indirect);
 
     private static UnlockItems ReadItems(IDataManager dataManager, IUnlockState unlockState, ContainerContents list)
     {
@@ -143,6 +144,9 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     /// <summary>For counting, where nothing is on screen.</summary>
     public ItemState GetState(uint itemId) => GetItem(itemId) is { } item ? GetState(item) : ItemState.Other;
 
+    /// <summary>Whether several of this item fit into one slot. The game shows an item count on those, even for one.</summary>
+    public bool IsStackable(uint itemId) => GetItem(itemId) is { StackSize: > 1 };
+
     /// <summary>The item if it unlocks something, otherwise null.</summary>
     private Item? GetItem(uint itemId)
     {
@@ -164,16 +168,17 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     }
 
     /// <summary>For coffers, treasure maps, faded rolls and exchange items: what they can give, but isn't unlocked yet.</summary>
-    /// <returns>The names in the player's language, and how many things there are in total. Empty for other items.</returns>
+    /// <returns>The names in the player's language with their price if it is more than 1, and how many things there are in total. Empty for other items.</returns>
     public (List<string> Names, int Total) GetMissing(uint itemId)
     {
         if (!unlockItems.IsCompletedSuccessfully || !unlockItems.Result.Contents.TryGetValue(itemId, out var contents))
             return ([], 0);
 
         var names = contents
-            .Where(thing => !unlockState.IsRowRefUnlocked(thing))
-            .Select(thing => CleanName(thing.GetValueOrDefault<Item>()?.Name.ExtractText() ?? string.Empty))
-            .Order(StringComparer.CurrentCulture)
+            .Where(content => !unlockState.IsRowRefUnlocked(content.Thing))
+            .Select(content => (Name: CleanName(content.Thing.GetValueOrDefault<Item>()?.Name.ExtractText() ?? string.Empty), content.Price))
+            .OrderBy(content => content.Name, StringComparer.CurrentCulture)
+            .Select(content => content.Price > 1 ? $"{content.Name} (x{content.Price.ToString("N0", CultureInfo.InvariantCulture)})" : content.Name)
             .ToList();
 
         return (names, contents.Count);
@@ -201,7 +206,7 @@ internal sealed class Unlocks(IDataManager dataManager, IUnlockState unlockState
     {
         // Coffers, treasure maps, faded rolls and exchange items count as unlocked once everything they can give is unlocked.
         if (unlockItems.IsCompletedSuccessfully && unlockItems.Result.Contents.TryGetValue(item.RowId, out var contents))
-            return contents.TrueForAll(unlockState.IsRowRefUnlocked) ? ItemState.Unlocked : ItemState.NotUnlocked;
+            return contents.TrueForAll(content => unlockState.IsRowRefUnlocked(content.Thing)) ? ItemState.Unlocked : ItemState.NotUnlocked;
 
         if (unlockState.IsItemUnlocked(item))
             return ItemState.Unlocked;

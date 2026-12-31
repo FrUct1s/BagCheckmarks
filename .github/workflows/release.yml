@@ -66,8 +66,14 @@ jobs:
           TAG: ${{ steps.plan.outputs.tag }}
           KIND: ${{ github.ref_name == 'main' && '--latest' || '--prerelease' }}
         run: |
-          curl -fsSL https://goatcorp.github.io/dalamud-distrib/latest.zip -o dalamud.zip
-          unzip -q dalamud.zip -d dalamud
+          # GameTooltip.cs needs ITooltip. Until that is in the released Dalamud, build with the beta (stg).
+          # The plugin still runs on the released one.
+          for track in "" stg/; do
+            curl -fsSL "https://goatcorp.github.io/dalamud-distrib/${track}latest.zip" -o dalamud.zip
+            rm -rf dalamud
+            unzip -q dalamud.zip -d dalamud
+            if grep -q "T:Dalamud.Plugin.Services.ITooltip" dalamud/Dalamud.xml; then break; fi
+          done
           dotnet build BagCheckmarks -c Release
           gh release create "$TAG" "$KIND" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md \
             BagCheckmarks/bin/Release/BagCheckmarks/latest.zip

@@ -50,6 +50,20 @@ internal sealed unsafe class ServerInfoBar : IDisposable
         pluginInterface.UiBuilder.Draw += Update;
     }
 
+    /// <summary>
+    /// Whether the entry is switched on. Dalamud's own settings have a switch for it too, so both have to be on.
+    /// </summary>
+    public bool IsOn
+    {
+        get => settings.ShowInServerInfoBar && !entry.UserHidden;
+        set
+        {
+            settings.ShowInServerInfoBar = value;
+            if (value)
+                entry.UserHidden = false;
+        }
+    }
+
     public void Dispose()
     {
         pluginInterface.UiBuilder.Draw -= Update;
@@ -59,7 +73,7 @@ internal sealed unsafe class ServerInfoBar : IDisposable
     private void Update()
     {
         entry.Shown = settings.ShowInServerInfoBar;
-        if (!settings.ShowInServerInfoBar)
+        if (!IsOn)
             return;
 
         var step = GetStep();
