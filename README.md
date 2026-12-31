@@ -37,14 +37,21 @@ A small **[Dalamud](https://github.com/goatcorp/Dalamud)** plugin for Final Fant
 
 Anything you unlock once: **minions**, **mounts**, **emotes**, **orchestrion rolls**, **Triple Triad cards**, **hairstyles**, **fashion accessories**, **facewear**, **framer's kits**, **chocobo barding**, **master recipe** and **folklore books** and so on. It doesn't matter if you can trade them or not.
 
-Some items get the check mark once you have everything you can get from them:
+**Coffers**, **treasure maps**, **card packs** and **exchange items** get the check mark once you have everything you can get from them. Hover over one to see what you're still missing.
+
+<details markdown="1">
+<summary><b>More about coffers, maps and exchange items</b></summary>
+
+This works for:
 
 - **Coffers**, sacks, lockboxes, **card packs**, **faded orchestrion rolls** and **treasure maps**, including the dungeon a map can lead to
 - **Exchange items** like totems, vouchers, potsherds, certificates and event tokens
 
-Hover over one to see what you're still missing. This also works for currencies like bicolor gemstones, MGP and scrips.
+You can also hover over currencies like bicolor gemstones, MGP and scrips.
 
 The game doesn't say what's inside coffers and maps, so I use a [list](BagCheckmarks/Contents.json), made with the [FFXIV wiki](https://ffxiv.consolegameswiki.com), [Teamcraft](https://ffxivteamcraft.com) and [Garland Tools](https://www.garlandtools.org). It's built into the plugin, which also gets the newest one when it starts. What shops give comes from the game itself.
+
+</details>
 
 The check mark is at the bottom right of the icon. In bags it moves to the top right if the item shows a count.
 
@@ -63,6 +70,9 @@ The check mark is at the bottom right of the icon. In bags it moves to the top r
 
 Type `/bagcheckmarks` or `/bagc`, or press the gear in the plugin installer. Everything is on by default except the Server Info Bar.
 
+<details markdown="1">
+<summary><b>All settings</b></summary>
+
 - **Check mark:** <img src="images/golden.svg" height="20" align="absmiddle" alt="golden"> (default), <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow">
 - **Glowing border:** <img src="images/golden.svg" height="20" align="absmiddle" alt="golden">, <img src="images/green.svg" height="20" align="absmiddle" alt="green"> or <img src="images/rainbow.svg" height="20" align="absmiddle" alt="rainbow"> (default)
 - **Shops** and **market board**
@@ -70,6 +80,8 @@ Type `/bagcheckmarks` or `/bagc`, or press the gear in the plugin installer. Eve
 - **List what's missing:** shows up when you hover over a coffer, map, faded roll, exchange item or currency, with the amount you need in a shop, for example "Uolon Horn (x100)". It's inside the game's tooltip (default) or in a window next to it. The tooltip needs a Dalamud version that is still in beta. Until that's out, you get the window.
 - **Theme:** the round buttons at the top right change the look of the settings window: golden, green, rainbow or your own Dalamud style (default).
 - **Chat commands:** hover over a setting to see its commands, for example `/bagc border green` or just `/bagc b g`. `/bagc status` shows all settings.
+
+</details>
 
 ## License
 
