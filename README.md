@@ -19,7 +19,7 @@ A small **[Dalamud](https://github.com/goatcorp/Dalamud)** plugin for Final Fant
 > **AI ([Pair](https://ai-declaration.md/)):** **[FrUct1s](https://github.com/FrUct1s)** and Claude create the code together. Images/Icons are generated.
 
 <p align="center">
-  <img src="images/overview.png" alt="Check marks and borders in golden, green and rainbow, in bags, on the market board and in shops">
+  <img src="images/overview.png" alt="Check marks and borders in golden, green and rainbow, in bags, on the market board and in shops, and the list of what's still missing, inside the game's tooltip or in its own window">
 </p>
 
 ## What gets marked
