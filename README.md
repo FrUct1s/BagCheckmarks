@@ -85,7 +85,7 @@ Type `/bagcheckmarks` or `/bagc`, or press the gear in the plugin installer. Eve
 
 ## License
 
-**[MIT](LICENSE)**. Final Fantasy XIV is a trademark of Square Enix. This project is not affiliated with Square Enix.
+**[MIT](LICENSE)**. Final Fantasy XIV is a trademark of Square Enix. Game images © SQUARE ENIX. This project is not affiliated with Square Enix.
 
 ---
 
