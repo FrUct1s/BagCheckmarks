@@ -1,9 +1,9 @@
-# Releases the tested version to everyone: merges testing into main, updates repo.json and pushes.
+# Releases the tested version to everyone: merges testing into main and pushes.
 # GitHub then turns the tested build into the release (see .github/workflows/release.yml).
 # In VS Code: Terminal > Run Task > Release.
 
 $ErrorActionPreference = 'Stop'
-Set-Location (Split-Path $PSScriptRoot)
+Set-Location (Join-Path $PSScriptRoot '../..')
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $repo = 'FrUct1s/BagCheckmarks'
@@ -20,35 +20,8 @@ function Get-Releases {
     Invoke-RestMethod "https://api.github.com/repos/$repo/releases?per_page=100" | ForEach-Object { $_ }
 }
 
-# Windows PowerShell's own commands would change the encoding of the files.
+# Windows PowerShell's own command would read the files with the wrong encoding.
 function Read-Text($path) { [IO.File]::ReadAllText((Join-Path $PWD $path)) }
-function Write-Text($path, $text) { [IO.File]::WriteAllText((Join-Path $PWD $path), $text, (New-Object Text.UTF8Encoding $false)) }
-
-# repo.json is BagCheckmarks.json in a list, plus what Dalamud needs to download the plugin.
-function Update-RepoJson($version, $downloads) {
-    $project = Read-Text 'BagCheckmarks/BagCheckmarks.csproj'
-    $api = [regex]::Match($project, 'Dalamud\.NET\.Sdk/(\d+)').Groups[1].Value
-    $link = "https://github.com/$repo/releases/download/v$version/latest.zip"
-
-    $manifest = (Read-Text 'BagCheckmarks/BagCheckmarks.json').Replace("`r", '').Trim()
-    $lines = $manifest.Substring(0, $manifest.Length - 1).TrimEnd() + @"
-,
-  "AssemblyVersion": "$version",
-  "DalamudApiLevel": $api,
-  "DownloadCount": $downloads,
-  "LastUpdate": $([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()),
-  "DownloadLinkInstall": "$link",
-  "DownloadLinkUpdate": "$link",
-  "DownloadLinkTesting": "$link",
-  "IsHide": false,
-  "IsTestingExclusive": false
-}
-"@
-    $indented = ($lines.Replace("`r", '') -split "`n" | ForEach-Object { "  $_" }) -join "`n"
-    $json = "[`n$indented`n]`n"
-    ConvertFrom-Json $json | Out-Null # stops here if the file would be broken
-    Write-Text 'repo.json' $json
-}
 
 $mainBefore = $null
 $pushed = $false
@@ -70,8 +43,7 @@ try {
     }
 
     $version = [regex]::Match((Read-Text 'BagCheckmarks/BagCheckmarks.csproj'), '<Version>(.*)</Version>').Groups[1].Value
-    $releases = @(Get-Releases)
-    $release = $releases | Where-Object { $_.tag_name -eq "v$version" }
+    $release = Get-Releases | Where-Object { $_.tag_name -eq "v$version" }
     if (-not $release) { throw "There is no testing version $version on GitHub. Look at https://github.com/$repo/actions" }
     if (-not $release.prerelease) { throw "$version is released already. Run the task 'New testing version' first." }
 
@@ -83,20 +55,14 @@ try {
     # ---- Show what is released ----
     Write-Host "`nVersion:   $version"
     Write-Host "Changelog: $((ConvertFrom-Json (Read-Text 'BagCheckmarks/BagCheckmarks.json')).Changelog)`n"
-	$message = Read-Host "Commit message for main (Enter = Release $version)"
+    $message = Read-Host "Commit message for main (Enter = Release $version)"
     if (-not $message) { $message = "Release $version" }
 
     # ---- Release ----
     Invoke-Git switch --quiet main
     $mainBefore = Invoke-Git rev-parse HEAD
     Invoke-Git merge --quiet --ff-only origin/main
-    Invoke-Git merge --quiet --no-ff --no-commit testing
-
-    $downloads = ($releases | ForEach-Object { $_.assets } | Where-Object { $_.name -eq 'latest.zip' } |
-        Measure-Object download_count -Sum).Sum
-    Update-RepoJson $version $downloads
-    Invoke-Git add repo.json
-    Invoke-Git commit --quiet -m $message
+    Invoke-Git merge --quiet --no-ff -m $message testing
     Invoke-Git push --quiet origin main
     $pushed = $true
 

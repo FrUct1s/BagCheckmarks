@@ -6,13 +6,12 @@
 #   before, exactly that tested build becomes the release. Nothing is built again.
 #
 # Then it starts the update of the plugin list in FrUct1s/Plugins, so the version shows up there.
-# Before a push to main, run scripts/make_repo_json.py and commit repo.json with it.
 name: Release
 
 on:
   push:
     branches: [main, testing]
-    paths: ["BagCheckmarks/BagCheckmarks.csproj", repo.json]
+    paths: [BagCheckmarks/BagCheckmarks.csproj]
   workflow_dispatch:
 
 permissions:
@@ -47,13 +46,6 @@ jobs:
             action=promote
           else
             action=nothing
-          fi
-
-          # People with this repository's own address read repo.json from the main branch.
-          if [ "$GITHUB_REF_NAME" = main ] && [ "$action" != nothing ] \
-            && [ "v$(jq -r '.[0].AssemblyVersion' repo.json)" != "$tag" ]; then
-            echo "::error::repo.json is not for $tag yet. Run scripts/make_repo_json.py and push it."
-            exit 1
           fi
 
           echo "$tag: $action"
