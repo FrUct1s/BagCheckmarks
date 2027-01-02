@@ -27,7 +27,7 @@ A small **[Dalamud](https://github.com/goatcorp/Dalamud)** plugin for Final Fant
 **[All my plugins](https://github.com/FrUct1s/Plugins)** use the same address, so you only need to add it once.
 
 > [!NOTE]
-> **AI ([Pair](https://ai-declaration.md/)):** **[FrUct1s](https://github.com/FrUct1s)** and Claude create the code together. Images/Icons are generated.
+> **AI ([Copilot](https://ai-declaration.md/)):** Claude writes most of the code, and **[FrUct1s](https://github.com/FrUct1s)** plans, reviews and tests. Images/Icons are generated.
 
 ## What gets marked
 
