@@ -3,7 +3,7 @@
   "Name": "BagCheckmarks",
   "InternalName": "BagCheckmarks",
   "Punchline": "Marks items in bags, shops and the market board: a check mark if you already have them, a glowing border if you don't.",
-  "Description": "For minions, mounts, emotes, cards, orchestrion rolls and everything else you unlock once. Works in all bags, the company chest, shops and on the market board.\n\nAI (Pair): FrUct1s and Claude create the code together. Images/Icons are generated.",
+  "Description": "For minions, mounts, emotes, cards, orchestrion rolls and everything else you unlock once. Works in all bags, the company chest, shops and on the market board.\n\nAI (Copilot): Claude writes most of the code, and FrUct1s plans, reviews and tests. Images/Icons are generated.",
   "RepoUrl": "https://github.com/FrUct1s/BagCheckmarks",
   "IconUrl": "https://raw.githubusercontent.com/FrUct1s/BagCheckmarks/main/images/icon.png",
   "ImageUrls": [
